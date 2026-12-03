@@ -55,7 +55,9 @@ function plot_pressure_field(
     file_path::AbstractString;
     db::Bool = false,
     colormap::Symbol = :rainbow1,
+    theme::Symbol = :auto,
 )
+    dark::Bool = _is_dark_theme(theme)
     file = HDF5.h5open(file_path, "r")
 
     get_sim_type(att::String) = HDF5.attrs(file["/simulation_type"])[att]
@@ -267,138 +269,164 @@ function plot_pressure_field(
 
     # create figure
     GLMakie.activate!(title = "Pressure field")
-    fig = GLMakie.Figure()
-    ax = GLMakie.Axis3(fig[1,1], aspect=:data, perspectiveness=0.5)
-    ax.title = ""
-
-    # draw surface elements
-    GLMakie.linesegments!(
-        ax, sfc_segments;
-        color = GLMakie.RGBA(0, 0, 0, 0.2),
-        linewidth = 1,
-        transparency = true,
-    )
-
-    color_bar_label = if db
-        "Sound pressure level (dB, ref. 20 \u03bcPa)"
-    else
-        "Sound pressure amplitude (Pa)"
-    end
-
-    # color bar
-    colorbar = GLMakie.Colorbar(
-        fig[1,2];
-        colormap = colormap,
-        colorrange = color_range,
-        label = color_bar_label,
-        ticks = GLMakie.LinearTicks(10),
-    )
-    range_slider = GLMakie.IntervalSlider(
-        fig[1,3],
-        range = LinRange(max(p_min, 0), (p_mean + 5*p_std), 256),
-        startvalues = color_range,
-        horizontal = false,
-    )
-    GLMakie.on(range_slider.interval) do interval
-        color_range = interval
-        colorbar.colorrange = color_range
-        for dim in (1,2,3)
-            if mesh_objs[dim] !== nothing
-                mesh_objs[dim].colorrange = color_range
-            end
-        end
-    end
-
-    function update_plane(dim::Int)
-        if mesh_objs[dim] !== nothing
-            GLMakie.delete!(ax, mesh_objs[dim])
-            mesh_objs[dim] = nothing
-        end
-        if !visible_flags[dim]
-            return
-        end
-
-        compute_plane_cut(dim, positions[dim])
-        if !isempty(cni_to_xyz[dim])
-            compute_colors(dim, fi)
-            mesh_objs[dim] = GLMakie.mesh!(
-                ax, cni_to_xyz[dim], faces[dim];
-                color = colors[dim],
-                colorrange = color_range,
-                shading = false,
-                colormap = colormap,
-                transparency = false,
-            )
-        end
-    end
-
-    # frequency slider
-    freq_slider_text(fi::Int) = "Frequency: $(fi_to_freq[fi]) Hz (index $(fi))"
-    slider = GLMakie.Slider(
-        fig[2, 1],
-        range = 1:fi_count,
-        startvalue = fi,
-        horizontal = true,
-    )
-    label_slider = GLMakie.Label(
-        fig[2, 2],
-        freq_slider_text(1)
-    )
-    GLMakie.on(slider.value) do fi_input
-        fi = fi_input
-        label_slider.text = freq_slider_text(fi)
-        for dim in (1,2,3)
-            if mesh_objs[dim] !== nothing
-                compute_colors(dim, fi)
-                mesh_objs[dim].color = colors[dim]
-            end
-        end
-    end
-
-    # plane controls: label, position textbox, show/hide toggle
-    limits = [(x_min, x_max), (y_min, y_max), (z_min, z_max)]
-    controls_grid = fig[3, 1:2] = GLMakie.GridLayout()
-    col = 1
-    for dim in (3, 2, 1)
-        GLMakie.Label(controls_grid[1, col], "$(dim_names[dim]):")
-        col += 1
-
-        # toggle
-        toggle = GLMakie.Toggle(controls_grid[1, col], active = true)
-        GLMakie.on(toggle.active) do active
-            visible_flags[dim] = active
-            update_plane(dim)
-        end
-        col += 1
-
-        # textbox
-        (l, u) = limits[dim]
-        textbox = GLMakie.Textbox(
-            controls_grid[1, col],
-            placeholder = first(string(l), 4) * " | " * first(string(u), 4),
-            stored_string = first(string(positions[dim]), 5),
-            validator = s -> begin
-                v = tryparse(Float32, s)
-                v !== nothing && l <= v <= u
-            end,
-            width = 100,
+    makie_theme = if dark
+        # theme_dark() leaves the widgets light, so darken them too
+        track = GLMakie.RGBf(0.25, 0.25, 0.25)
+        hover = GLMakie.RGBf(0.60, 0.70, 0.80)
+        slider = (color_inactive = track, color_active_dimmed = hover)
+        merge(
+            GLMakie.Theme(
+                Slider = slider,
+                IntervalSlider = slider,
+                Toggle = (framecolor_inactive = track, framecolor_active = hover),
+                Textbox = (
+                    bordercolor = GLMakie.RGBf(0.35, 0.35, 0.35),
+                    bordercolor_hover = hover,
+                ),
+            ),
+            GLMakie.theme_dark(),
         )
-        GLMakie.on(textbox.displayed_string) do s
-            v = tryparse(Float32, s)
-            if v !== nothing
-                positions[dim] = v
+    else
+        GLMakie.Theme()
+    end
+    gray = dark ? 1f0 : 0f0
+    boundary_color = GLMakie.RGBA(gray, gray, gray, 0.2f0)
+    fig = GLMakie.with_theme(makie_theme) do
+        fig = GLMakie.Figure()
+        ax = GLMakie.Axis3(fig[1,1], aspect=:data, perspectiveness=0.5)
+        ax.title = ""
+
+        # draw surface elements
+        GLMakie.linesegments!(
+            ax, sfc_segments;
+            color = boundary_color,
+            linewidth = 1,
+            transparency = true,
+        )
+
+        color_bar_label = if db
+            "Sound pressure level (dB, ref. 20 \u03bcPa)"
+        else
+            "Sound pressure amplitude (Pa)"
+        end
+
+        # color bar
+        colorbar = GLMakie.Colorbar(
+            fig[1,2];
+            colormap = colormap,
+            colorrange = color_range,
+            label = color_bar_label,
+            ticks = GLMakie.LinearTicks(10),
+        )
+        range_slider = GLMakie.IntervalSlider(
+            fig[1,3],
+            range = LinRange(max(p_min, 0), (p_mean + 5*p_std), 256),
+            startvalues = color_range,
+            horizontal = false,
+        )
+        GLMakie.on(range_slider.interval) do interval
+            color_range = interval
+            colorbar.colorrange = color_range
+            for dim in (1,2,3)
+                if mesh_objs[dim] !== nothing
+                    mesh_objs[dim].colorrange = color_range
+                end
+            end
+        end
+
+        function update_plane(dim::Int)
+            if mesh_objs[dim] !== nothing
+                GLMakie.delete!(ax, mesh_objs[dim])
+                mesh_objs[dim] = nothing
+            end
+            if !visible_flags[dim]
+                return
+            end
+
+            compute_plane_cut(dim, positions[dim])
+            if !isempty(cni_to_xyz[dim])
+                compute_colors(dim, fi)
+                mesh_objs[dim] = GLMakie.mesh!(
+                    ax, cni_to_xyz[dim], faces[dim];
+                    color = colors[dim],
+                    colorrange = color_range,
+                    shading = false,
+                    colormap = colormap,
+                    transparency = false,
+                )
+            end
+        end
+
+        # frequency slider
+        freq_slider_text(fi::Int) =
+            "Frequency: $(fi_to_freq[fi]) Hz (index $(fi))"
+        slider = GLMakie.Slider(
+            fig[2, 1],
+            range = 1:fi_count,
+            startvalue = fi,
+            horizontal = true,
+        )
+        label_slider = GLMakie.Label(
+            fig[2, 2],
+            freq_slider_text(1)
+        )
+        GLMakie.on(slider.value) do fi_input
+            fi = fi_input
+            label_slider.text = freq_slider_text(fi)
+            for dim in (1,2,3)
+                if mesh_objs[dim] !== nothing
+                    compute_colors(dim, fi)
+                    mesh_objs[dim].color = colors[dim]
+                end
+            end
+        end
+
+        # plane controls: label, position textbox, show/hide toggle
+        limits = [(x_min, x_max), (y_min, y_max), (z_min, z_max)]
+        controls_grid = fig[3, 1:2] = GLMakie.GridLayout()
+        col = 1
+        for dim in (3, 2, 1)
+            GLMakie.Label(controls_grid[1, col], "$(dim_names[dim]):")
+            col += 1
+
+            # toggle
+            toggle = GLMakie.Toggle(controls_grid[1, col], active = true)
+            GLMakie.on(toggle.active) do active
+                visible_flags[dim] = active
                 update_plane(dim)
             end
+            col += 1
+
+            # textbox
+            (l, u) = limits[dim]
+            textbox = GLMakie.Textbox(
+                controls_grid[1, col],
+                placeholder = first(string(l), 4) * " | " * first(string(u), 4),
+                stored_string = first(string(positions[dim]), 5),
+                validator = s -> begin
+                    v = tryparse(Float32, s)
+                    v !== nothing && l <= v <= u
+                end,
+                width = 100,
+            )
+            GLMakie.on(textbox.displayed_string) do s
+                v = tryparse(Float32, s)
+                if v !== nothing
+                    positions[dim] = v
+                    update_plane(dim)
+                end
+            end
+            col += 1
         end
-        col += 1
-    end
 
-    # initial draw for all three planes
-    update_plane(1)
-    update_plane(2)
-    update_plane(3)
+        # initial draw for all three planes
+        update_plane(1)
+        update_plane(2)
+        update_plane(3)
 
-    GLMakie.display(fig)
+        GLMakie.display(fig)
+        return fig
+    end # with_theme
 
     closed = Ref(false)
     GLMakie.on(GLMakie.events(fig).window_open) do is_open

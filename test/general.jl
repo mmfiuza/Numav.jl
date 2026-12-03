@@ -147,4 +147,10 @@ run!(s)
 
 # plot_pressure_field(result_path) # todo: bring this test back
 
+@test Numav._is_dark_theme(:dark) == true
+@test Numav._is_dark_theme(:light) == false
+@test Numav._is_dark_theme(:auto) isa Bool
+@test_throws ArgumentError Numav._is_dark_theme(:blue)
+@test Numav._read_cmd_output(`numav-nonexistent-command`) == ""
+
 end # @testset
