@@ -56,3 +56,7 @@ Yggdrasil
 # Julia manifest
 **/Manifest-v*.toml
 **/Manifest.toml
+
+# Claude Code personal settings and worktrees
+.claude/settings.local.json
+.claude/worktrees
