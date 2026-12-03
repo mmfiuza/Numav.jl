@@ -40,5 +40,6 @@ Development happens in the Docker dev container (`docker/`, `.devcontainer/`); p
 - `Yggdrasil/`, `build/`, `products/`, `*.h5`, `*.bdf` (except under `test/`) and `Manifest.toml` are gitignored — never commit them.
 - Test fixtures (`test/test1.bdf`, `test/*.txt`) are reference data for accuracy checks; do not regenerate them casually.
 - New features and bug fixes should come with tests in `test/`.
+- User-visible changes need an entry under `## Unreleased` in `CHANGELOG.md` (Keep a Changelog style, `**Breaking:**` prefix when needed, no `numav_julia_jll` versions). `docs/src/release-notes.md` is generated from it by Changelog.jl in `docs/make.jl` — never edit it.
 - Releases: `Numav.jl` is registered by commenting `@JuliaRegistrator register branch=main` on a commit on `main` — only the maintainer does this.
 - The open to-do list is at the end of `contributing.md`.

@@ -1,5 +1,6 @@
 # Copyright (c) 2026 Matheus Machado Fiuza <matheusmachadofiuza@gmail.com>
 
+import Changelog
 import Documenter
 import Markdown
 using Numav
@@ -7,6 +8,14 @@ using Numav
 function parse_md_file(filename)
     return Markdown.parse(read(joinpath(@__DIR__, "src", filename), String))
 end
+
+# Generate the release notes page from CHANGELOG.md
+Changelog.generate(
+    Changelog.Documenter(),
+    joinpath(@__DIR__, "..", "CHANGELOG.md"),
+    joinpath(@__DIR__, "src", "release-notes.md");
+    repo = "mmfiuza/Numav.jl",
+)
 
 Documenter.makedocs(
     sitename="Numav.jl",
@@ -27,6 +36,7 @@ Documenter.makedocs(
         "Conventions" => "conventions.md",
         "Frequency-dependent physical quantities" => "fdpq.md",
         "Complex amplitudes" => "cmplx-amp.md",
+        "Release notes" => "release-notes.md",
         "Credits" => "credits.md",
         "License" => "license.md",
     ],
