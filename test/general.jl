@@ -161,25 +161,26 @@ run!(s)
 
 # plot_pressure_field(result_path) # todo: bring this test back
 
-@test Numav._is_dark_theme(:dark) == true
-@test Numav._is_dark_theme(:light) == false
-@test Numav._is_dark_theme(:auto) isa Bool
-@test_throws ArgumentError Numav._is_dark_theme(:blue)
+@test Numav._is_dark_theme(Dark) == true
+@test Numav._is_dark_theme(Light) == false
+@test Numav._is_dark_theme(Automatic) isa Bool
+@test_throws ArgumentError Numav._is_dark_theme(Tetrahedron)
+@test_throws MethodError Numav._is_dark_theme(:dark)
 @test Numav._read_cmd_output(`numav-nonexistent-command`) == ""
 
 p = 3.0 + 4.0im
 for (quantity, value) in [
-    (:magnitude, 5.0),
-    (:rms, 5.0/sqrt(2)),
-    (:spl, 20*log10(5.0/(sqrt(2)*20e-6))),
-    (:real, 3.0),
-    (:imaginary, 4.0),
-    (:phase, atan(4.0, 3.0)),
+    (Magnitude, 5.0),
+    (RMS, 5.0/sqrt(2)),
+    (SPL, 20*log10(5.0/(sqrt(2)*20e-6))),
+    (RealPart, 3.0),
+    (ImaginaryPart, 4.0),
+    (Phase, atan(4.0, 3.0)),
 ]
     (f, label) = Numav._pressure_quantity(quantity)
     @test f(p) ≈ value
     @test !isempty(label)
 end
-@test_throws ArgumentError Numav._pressure_quantity(:foo)
+@test_throws ArgumentError Numav._pressure_quantity(Tetrahedron)
 
 end # @testset

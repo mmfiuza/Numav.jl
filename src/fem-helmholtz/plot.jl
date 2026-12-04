@@ -53,34 +53,34 @@ end
 
 # Returns the function that converts complex pressure into `quantity` and the
 # matching colorbar label.
-function _pressure_quantity(quantity::Symbol)::Tuple{Function,String}
-    if quantity === :magnitude
+function _pressure_quantity(quantity::Option)::Tuple{Function,String}
+    if quantity === Magnitude
         return (p -> abs(p), "Sound pressure, magnitude (Pa)")
-    elseif quantity === :rms
+    elseif quantity === RMS
         return (p -> abs(p)/sqrt(2), "Sound pressure, RMS (Pa)")
-    elseif quantity === :spl
+    elseif quantity === SPL
         return (
             p -> 20*log10(abs(p) / (sqrt(2)*20e-6)),
             "Sound pressure level (dB, ref. 20 \u03bcPa)",
         )
-    elseif quantity === :real
+    elseif quantity === RealPart
         return (p -> real(p), "Sound pressure, real part (Pa)")
-    elseif quantity === :imaginary
+    elseif quantity === ImaginaryPart
         return (p -> imag(p), "Sound pressure, imaginary part (Pa)")
-    elseif quantity === :phase
+    elseif quantity === Phase
         return (p -> angle(p), "Sound pressure, phase (rad)")
     end
     throw(ArgumentError(
-        "`quantity` must be `:magnitude`, `:rms`, `:spl`, `:real`, " *
-        "`:imaginary` or `:phase`, got `:$(quantity)`."
+        "`quantity` must be `Magnitude`, `RMS`, `SPL`, `RealPart`, " *
+        "`ImaginaryPart` or `Phase`, got `$(quantity)`."
     ))
 end
 
 function plot_pressure_field(
     file_path::AbstractString;
-    quantity::Symbol = :magnitude,
+    quantity::Option = Magnitude,
     colormap::Symbol = :rainbow1,
-    theme::Symbol = :auto,
+    theme::Option = Automatic,
 )
     dark::Bool = _is_dark_theme(theme)
     (pressure_calc_func, color_bar_label) = _pressure_quantity(quantity)
@@ -149,10 +149,10 @@ function plot_pressure_field(
     p_all = []
 
     # initial color range and range of the color range slider
-    if quantity === :phase
+    if quantity === Phase
         color_range = (-pi, pi)
         slider_range = LinRange(-pi, pi, 256)
-    elseif quantity === :real || quantity === :imaginary
+    elseif quantity === RealPart || quantity === ImaginaryPart
         color_range = (p_mean - 2.5*p_std, p_mean + 2.5*p_std)
         slider_range = LinRange(p_mean - 5*p_std, p_mean + 5*p_std, 256)
     else # non-negative quantities

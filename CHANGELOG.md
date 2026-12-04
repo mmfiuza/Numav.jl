@@ -16,14 +16,14 @@ A version number has the form `MAJOR.MINOR.PATCH`. Julia's package manager ([Pkg
 ### Added
 
 - This page of release notes.
-- `theme` keyword argument of `plot_pressure_field`, to choose a light or dark plot (`:light`, `:dark`), or follow the operating system's setting (`:auto`).
-- `quantity` keyword argument of `plot_pressure_field`, to plot the magnitude, RMS value, sound pressure level, real part, imaginary part or phase of the sound pressure.
+- `theme` keyword argument of `plot_pressure_field`, to choose a light or dark plot (`Light`, `Dark`), or follow the operating system's setting (`Automatic`).
+- `quantity` keyword argument of `plot_pressure_field`, to plot the magnitude, RMS value, sound pressure level, real part, imaginary part or phase of the sound pressure (`Magnitude`, `RMS`, `SPL`, `RealPart`, `ImaginaryPart`, `Phase`).
 - `Logarithmic` option of the `sampling_density` keyword argument of `set_frequency!`, to space frequencies evenly on a logarithmic scale.
 
 ### Changed
 
-- **Breaking:** the `db` keyword argument of `plot_pressure_field` was removed. Use `quantity=:spl` instead of `db=true`.
-- `plot_pressure_field` now follows the operating system's dark mode setting by default. Pass `theme=:light` for the previous look.
+- **Breaking:** the `db` keyword argument of `plot_pressure_field` was removed. Use `quantity=SPL` instead of `db=true`.
+- `plot_pressure_field` now follows the operating system's dark mode setting by default. Pass `theme=Light` for the previous look.
 
 ## [v0.4.0] - 2026-11-27
 

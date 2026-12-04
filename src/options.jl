@@ -10,7 +10,16 @@ export
     Constant,
     Linear,
     Quadratic,
-    Logarithmic
+    Logarithmic,
+    Automatic,
+    Light,
+    Dark,
+    Magnitude,
+    RMS,
+    SPL,
+    RealPart,
+    ImaginaryPart,
+    Phase
 
 abstract type Option end
 
@@ -34,3 +43,30 @@ const Quadratic = QuadraticOptionType()
 
 struct LogarithmicOptionType <: Option end
 const Logarithmic = LogarithmicOptionType()
+
+struct AutomaticOptionType <: Option end
+const Automatic = AutomaticOptionType()
+
+struct LightOptionType <: Option end
+const Light = LightOptionType()
+
+struct DarkOptionType <: Option end
+const Dark = DarkOptionType()
+
+struct MagnitudeOptionType <: Option end
+const Magnitude = MagnitudeOptionType()
+
+struct RMSOptionType <: Option end
+const RMS = RMSOptionType()
+
+struct SPLOptionType <: Option end
+const SPL = SPLOptionType()
+
+struct RealPartOptionType <: Option end
+const RealPart = RealPartOptionType()
+
+struct ImaginaryPartOptionType <: Option end
+const ImaginaryPart = ImaginaryPartOptionType()
+
+struct PhaseOptionType <: Option end
+const Phase = PhaseOptionType()

@@ -95,15 +95,15 @@ end
 
 # Resolves the `theme` keyword of the plotting functions to a Bool (true for
 # dark).
-function _is_dark_theme(theme::Symbol)::Bool
-    if theme === :auto
+function _is_dark_theme(theme::Option)::Bool
+    if theme === Automatic
         return _os_prefers_dark()
-    elseif theme === :dark
+    elseif theme === Dark
         return true
-    elseif theme === :light
+    elseif theme === Light
         return false
     end
     throw(ArgumentError(
-        "`theme` must be `:auto`, `:light` or `:dark`, got `:$(theme)`."
+        "`theme` must be `Automatic`, `Light` or `Dark`, got `$(theme)`."
     ))
 end

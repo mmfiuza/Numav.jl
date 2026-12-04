@@ -9,8 +9,8 @@ module Numav
     ExternalDocstrings.@define_docstrings
 
     include("cpp.jl")
-    include("utils.jl")
     include("options.jl")
+    include("utils.jl")
     include("simulation.jl")
     include("log.jl")
     include("fem-helmholtz/simulation.jl")
