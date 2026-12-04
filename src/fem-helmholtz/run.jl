@@ -13,7 +13,7 @@ function _check_if_it_can_run(s::SimulationFemHelmholtz)
     end
     if !s._is_freq_defined
         error("Simulation frequency was not defined." *
-              " Call set_maximum_frequency! to do so.")
+              " Call set_frequency! to do so.")
     end
     for evr in s._existing_evr
         if !haskey(s._evr_ivr_bimap, evr)

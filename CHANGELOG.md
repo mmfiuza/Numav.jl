@@ -25,6 +25,12 @@ A version number has the form `MAJOR.MINOR.PATCH`. Julia's package manager ([Pkg
 - **Breaking:** the `db` keyword argument of `plot_pressure_field` was removed. Use `quantity=SPL` instead of `db=true`.
 - `plot_pressure_field` now follows the operating system's dark mode setting by default. Pass `theme=Light` for the previous look.
 
+### Fixed
+
+- `set_frequency!` now throws an `ArgumentError` for frequencies that make no physical sense: an empty `vector`, negative or non-finite frequencies, `min` greater than `max`, `length` smaller than 2 and a `step` that is not positive. Before, most of them were accepted, and `length` smaller than 2 threw an `AssertionError`.
+- `add_sound_source!` now throws an `ArgumentError` when `coordinates` has a `NaN` or infinite component. Before, the source was assigned to an invalid node.
+- The error of `run!` when the frequency is not defined now points to `set_frequency!` instead of `set_maximum_frequency!`, which does not exist.
+
 ## [v0.4.0] - 2026-11-27
 
 ### Changed

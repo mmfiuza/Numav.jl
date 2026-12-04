@@ -156,6 +156,11 @@ function add_sound_source!(
             "x,y,z coordinates do not have 3 components"
         ))
     end
+    if coordinates isa AbstractVector{<:Real} && !all(isfinite, coordinates)
+        throw(ArgumentError(
+            "x,y,z coordinates must be finite numbers"
+        ))
+    end
     if !isnothing(volume_velocity) && !isnothing(region)
         throw(ArgumentError(
             "`volume_velocity` and `region` defined simultaneously"

@@ -47,8 +47,19 @@ function set_frequency!(
     if s._is_freq_defined
         error("Frequency is already defined.")
     end
+    if !isnothing(length) && length < 2
+        throw(ArgumentError("`length` must be at least 2, got $length"))
+    end
+    if !isnothing(step) && !(step > 0)
+        throw(ArgumentError("`step` must be positive, got $step"))
+    end
     if !isnothing(max)
         min = something(min, 0)
+        if min > max
+            throw(ArgumentError(
+                "`min` ($min) is greater than `max` ($max)"
+            ))
+        end
         if !isnothing(step)
             vector = range(min, max, step=step)
         else
@@ -70,9 +81,23 @@ function set_frequency!(
             end
         end
     end
+    _check_frequency_vector(vector)
     s._fi_to_freq = Float64.(Vector(vector))
     s._fi_count = Main.length(s._fi_to_freq)
     s._is_freq_defined = true
+    return nothing
+end
+
+function _check_frequency_vector(vector::AbstractVector{<:Real})
+    if isempty(vector)
+        throw(ArgumentError("The frequency vector is empty"))
+    end
+    if !all(isfinite, vector)
+        throw(ArgumentError("All frequencies must be finite numbers"))
+    end
+    if any(<(0), vector)
+        throw(ArgumentError("Frequencies must not be negative"))
+    end
     return nothing
 end
 

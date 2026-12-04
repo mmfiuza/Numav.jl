@@ -7,11 +7,11 @@ Sets the frequecies to perform the simulations with two mutually exclusive ways 
 | `simulation` | `Simulation` | The simulation instance. |
 | **Keyword arguments** | | |
 | `max` | `Real` | Upper frequency limit (Hz). Required unless `steps` is provided. Mutually exclusive with `steps`. |
-| `min` | `Real` | Lower bound of the frequency range (Hz). Only usable together with `max`. Defaults to `0` if omitted. Must be greater than `0` when `sampling_density=Logarithmic`. |
-| `length` | `Integer` | Number of frequency steps to compute within the `min`/`max` range. Only usable together with `max`. Defaults to `4096` if omitted. |
+| `min` | `Real` | Lower bound of the frequency range (Hz). Only usable together with `max`. Defaults to `0` if omitted. Cannot be greater than `max`. Must be greater than `0` when `sampling_density=Logarithmic`. |
+| `length` | `Integer` | Number of frequency steps to compute within the `min`/`max` range. Only usable together with `max`. Must be at least `2`. Defaults to `4096` if omitted. |
 | `sampling_density` | `Numav.Option` | Sampling strategy to use within the range. Only usable together with `max`. Defaults to `Quadratic` if omitted. |
-| `step` | `Real` | Difference in Hertz between each frequency step, supposing equally spaced steps. Only usable together with `max`. Cannot be used together with `length` and `sampling_density`. |
-| `vector` | `Vector{Real}` | List of frequencies in Hertz to solve at. Cannot be used together with `max`, `min`, `length`, `sampling_density` and `step`. |
+| `step` | `Real` | Difference in Hertz between each frequency step, supposing equally spaced steps. Must be positive. Only usable together with `max`. Cannot be used together with `length` and `sampling_density`. |
+| `vector` | `Vector{Real}` | List of frequencies in Hertz to solve at. Must not be empty, and the frequencies must be finite and not negative. Cannot be used together with `max`, `min`, `length`, `sampling_density` and `step`. |
 
 ---
 # `sampling_density` options
