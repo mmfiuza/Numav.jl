@@ -4,19 +4,23 @@ This is a guide to expose the overall structure of the Numav project. It covers 
 
 ## Docker development container
 
-To contribute to Numav, the first step is to use the Docker development container. This ensures a development environment that is consistent across multiple machines. It can be started in two ways:
-- directly in a Linux terminal environment;
-- through the Dev Containers VS Code extension.
-
-### Via Linux terminal
-To start the container directly in a Linux terminal environment, go to the root directory of this repository and run:
-```
-./docker/start-container.sh <path-to-your-github-ssh-keys>
-```
-`<path-to-your-github-ssh-keys>` is an optional argument. Its default value is `~/.ssh`.
+To contribute to Numav, the first step is to use the Docker development container. This ensures a development environment that is consistent across multiple machines. The container is described by `.devcontainer/devcontainer.json`, which follows the open [Dev Container specification](https://containers.dev), and by the other files in that folder. All the ways of starting it below use the same container, so you can, for example, start it in VS Code and also open a shell in it from a terminal. The image also builds on `aarch64` hosts (for example, Apple Silicon), but Intel oneMKL is only available on `x86_64`.
 
 ### Via VS Code
-To start the container through the Dev Containers VS Code extension, install it and open the root folder of this repository. Then, click the remote indicator in the bottom-left corner and select **Reopen in Container**.
+Install the Dev Containers extension and open the root folder of this repository. Then, click the remote indicator in the bottom-left corner and select **Reopen in Container**. The first start builds the image, which takes a while.
+
+### Via Linux terminal
+To start the container (or open a shell in it, if it is already running) directly in a Linux terminal, go to the root directory of this repository and run:
+```
+./.devcontainer/start-container.sh <path-to-your-github-ssh-keys>
+```
+`<path-to-your-github-ssh-keys>` is an optional argument. Its default value is `~/.ssh`. The keys are added to your SSH agent, which is shared with the container so that git over SSH works inside it. Your `~/.gitconfig` is copied into the container.
+
+### Claude Code
+[Claude Code](https://claude.com/claude-code) is installed in the container. Run `claude` and log in once: the login and settings are stored in the `numav_claude-config` Docker volume, so they survive container rebuilds.
+
+### Updating the container
+The versions of the base image, Eigen, oneMKL, Juliaup and Julia are set at the top of each step in `.devcontainer/Dockerfile`, together with the SHA-256 checksum of each download. To update a download, change both its version (or URL) and its checksum (`curl -fsSL <url> | sha256sum`). After changing the Dockerfile, rebuild with **Dev Containers: Rebuild Container** in VS Code, or `docker compose -f .devcontainer/docker-compose.yml up -d --build`.
 
 ## Interaction between Julia and C++
 

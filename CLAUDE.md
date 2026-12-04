@@ -27,13 +27,13 @@ Julia side layout: `src/Numav.jl` only `include`s files; generic pieces live in 
 
 ## Commands
 
-Development happens in the Docker dev container (`docker/`, `.devcontainer/`); paths below assume the repo is at `/workspace`.
+Development happens in the Docker dev container (everything in `.devcontainer/`); paths below assume the repo is at `/workspace`.
 
 - Tests: `julia --project -e 'using Pkg; Pkg.test()'` (runs `test/runtests.jl`: `general.jl` + `accuracy.jl`). GLMakie is a dependency, so headless runs may need `xvfb-run`.
 - Docs: `julia --project=docs docs/make.jl`; preview with `julia docs/preview.jl` (http://localhost:8000).
 - Julia-only work: `dev /workspace` in Pkg mode, so the registered JLL is used.
 - C++ work: follow "Option 2" in `contributing.md` (local JLL via Yggdrasil, `c++/generate_override.jl`, then rebuild `libnumav_julia` with CMake into `c++/override`). After changing C++, repeat only step 4.
-- CMake solver backend: `-D SOLVER=ONEMKL` (default; MKL at `/opt/intel/oneapi/mkl/2025.2`), `INTERNAL`, `EIGEN` or `MUMPS`.
+- CMake solver backend: `-D SOLVER=ONEMKL` (default; MKL at `/opt/intel/oneapi/mkl/2025.2`, x86_64 only), `INTERNAL`, `EIGEN` or `MUMPS`.
 
 ## Gotchas
 

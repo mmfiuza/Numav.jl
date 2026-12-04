@@ -1,0 +1,38 @@
+# Copyright (c) 2026 Matheus Machado Fiuza <matheusmachadofiuza@gmail.com>
+
+# Defines the 'numav' dev container service. Used both by VS Code (through
+# devcontainer.json) and by start-container.sh, which share
+# the same compose project (`name`) and therefore the same container.
+
+name: numav
+
+services:
+  numav:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # BinaryBuilder (used to build numav_julia_jll locally) runs its builds in
+    # a sandbox that needs privileged mode.
+    privileged: true
+    init: true
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace
+      # Host SSH agent, used by start-container.sh. VS Code forwards its own
+      # agent and overrides SSH_AUTH_SOCK in its sessions. If the host has no
+      # agent, Docker creates an empty directory here, which is harmless.
+      - ${SSH_AUTH_SOCK:-/tmp/numav-no-ssh-agent}:/ssh-agent
+      - /etc/localtime:/etc/localtime:ro
+      # Claude Code login and settings, kept across container rebuilds.
+      - claude-config:/home/devuser/.claude
+    environment:
+      SSH_AUTH_SOCK: /ssh-agent
+      CLAUDE_CONFIG_DIR: /home/devuser/.claude
+      # Set by start-container.sh. 0 means "do not remap devuser", which is
+      # the case under VS Code, which remaps the UID itself.
+      HOST_UID: ${HOST_UID:-0}
+      HOST_GID: ${HOST_GID:-0}
+    tty: true
+
+volumes:
+  claude-config:

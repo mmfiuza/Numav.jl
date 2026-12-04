@@ -1,22 +1,27 @@
 // Copyright (c) 2026 Matheus Machado Fiuza <matheusmachadofiuza@gmail.com>
 
-// Configures VS Code's Dev Containers extension: uses docker-compose, attaches
-// to the 'numav' service, sets the workspace folder, runs initialize.sh before
-// creation, installs VS Code extensions, and specifies the remote user.
+// Dev Container configuration (https://containers.dev). Read by VS Code's Dev
+// Containers extension, JetBrains IDEs, Zed and the `devcontainer` CLI. It uses
+// docker-compose.yml, the same setup as start-container.sh, so
+// all of them share one container.
 
 {
   "name": "Numav Development Container",
-  // Use your existing compose file
-  "dockerComposeFile": "../docker/docker-compose.yml",
-  // Tell VS Code which service to attach to
+  "dockerComposeFile": "docker-compose.yml",
   "service": "numav",
-  // The working folder inside the container
   "workspaceFolder": "/workspace",
-  
+
+  // Keep the image's entrypoint and command (the container stays up via tty).
   "overrideCommand": false,
 
-  // Run this script on the host *before* the container is created
-  "initializeCommand": "${localWorkspaceFolder}/.devcontainer/initialize.sh",
+  // Leave the container running when the editor closes, so a terminal started
+  // with start-container.sh can keep using it.
+  "shutdownAction": "none",
+
+  // devuser is created in the Dockerfile. Its UID/GID are changed to match
+  // the host user, so files in /workspace keep the right owner.
+  "remoteUser": "devuser",
+  "updateRemoteUserUID": true,
 
   "customizations": {
     "vscode": {
@@ -30,12 +35,10 @@
         "ms-vscode.cmake-tools",
         "bertrand-thierry.vscode-gmsh",
         "aaron-bond.better-comments",
-        "editorconfig.editorc",
-        "mechatroner.rainbow-csv"
+        "editorconfig.editorconfig",
+        "mechatroner.rainbow-csv",
+        "anthropic.claude-code"
       ]
     }
-  },
-
-  // This matches the user created by entrypoint.sh.
-  "remoteUser": "devuser"
+  }
 }
