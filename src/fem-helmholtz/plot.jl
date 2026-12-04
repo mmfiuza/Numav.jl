@@ -51,13 +51,39 @@ function _order_points(
     @assert false
 end
 
+# Returns the function that converts complex pressure into `quantity` and the
+# matching colorbar label.
+function _pressure_quantity(quantity::Symbol)::Tuple{Function,String}
+    if quantity === :magnitude
+        return (p -> abs(p), "Sound pressure, magnitude (Pa)")
+    elseif quantity === :rms
+        return (p -> abs(p)/sqrt(2), "Sound pressure, RMS (Pa)")
+    elseif quantity === :spl
+        return (
+            p -> 20*log10(abs(p) / (sqrt(2)*20e-6)),
+            "Sound pressure level (dB, ref. 20 \u03bcPa)",
+        )
+    elseif quantity === :real
+        return (p -> real(p), "Sound pressure, real part (Pa)")
+    elseif quantity === :imaginary
+        return (p -> imag(p), "Sound pressure, imaginary part (Pa)")
+    elseif quantity === :phase
+        return (p -> angle(p), "Sound pressure, phase (rad)")
+    end
+    throw(ArgumentError(
+        "`quantity` must be `:magnitude`, `:rms`, `:spl`, `:real`, " *
+        "`:imaginary` or `:phase`, got `:$(quantity)`."
+    ))
+end
+
 function plot_pressure_field(
     file_path::AbstractString;
-    db::Bool = false,
+    quantity::Symbol = :magnitude,
     colormap::Symbol = :rainbow1,
     theme::Symbol = :auto,
 )
     dark::Bool = _is_dark_theme(theme)
+    (pressure_calc_func, color_bar_label) = _pressure_quantity(quantity)
     file = HDF5.h5open(file_path, "r")
 
     get_sim_type(att::String) = HDF5.attrs(file["/simulation_type"])[att]
@@ -114,23 +140,25 @@ function plot_pressure_field(
     (y_min::Float32, y_max::Float32) = extrema(ni_to_xyz[2,:])
     (z_min::Float32, z_max::Float32) = extrema(ni_to_xyz[3,:])
 
-    function pressure_calc_func(p::ComplexF32)
-        if db
-            return 20*log10( abs(p) / (sqrt(2)*20e-6) )
-        else
-            return abs(p)
-        end
-    end
-
     # pressure range
     p_all = pressure_calc_func.(ComplexF32.(file["/results/pressure"][:,:]))
-    if db
-        p_all = filter(isfinite, p_all) # remove all NaN
-    end
+    p_all = filter(isfinite, p_all) # SPL is -Inf where the pressure is 0
     (p_min::Float32, p_max::Float32) = extrema(p_all)
     p_mean = Statistics.mean(p_all)
     p_std = Statistics.std(p_all)
     p_all = []
+
+    # initial color range and range of the color range slider
+    if quantity === :phase
+        color_range = (-pi, pi)
+        slider_range = LinRange(-pi, pi, 256)
+    elseif quantity === :real || quantity === :imaginary
+        color_range = (p_mean - 2.5*p_std, p_mean + 2.5*p_std)
+        slider_range = LinRange(p_mean - 5*p_std, p_mean + 5*p_std, 256)
+    else # non-negative quantities
+        color_range = (max(p_mean - 2.5*p_std, 0), p_mean + 2.5*p_std)
+        slider_range = LinRange(max(p_min, 0), p_mean + 5*p_std, 256)
+    end
 
     # per-plane mutable state
     cni_to_xyz::Vector{Vector{GLMakie.Point3f}} = [[],[],[]]
@@ -142,7 +170,6 @@ function plot_pressure_field(
     positions::Vector{Float32} = [
         (x_min + x_max)/2, (y_min + y_max)/2, (z_min + z_max)/2
     ]
-    color_range = (max(p_mean - 2.5*p_std, 0), p_mean + 2.5*p_std)
     visible_flags = [true, true, true]
     mesh_objs::Vector{Any} = [nothing, nothing, nothing]
 
@@ -304,12 +331,6 @@ function plot_pressure_field(
             transparency = true,
         )
 
-        color_bar_label = if db
-            "Sound pressure level (dB, ref. 20 \u03bcPa)"
-        else
-            "Sound pressure amplitude (Pa)"
-        end
-
         # color bar
         colorbar = GLMakie.Colorbar(
             fig[1,2];
@@ -320,7 +341,7 @@ function plot_pressure_field(
         )
         range_slider = GLMakie.IntervalSlider(
             fig[1,3],
-            range = LinRange(max(p_min, 0), (p_mean + 5*p_std), 256),
+            range = slider_range,
             startvalues = color_range,
             horizontal = false,
         )

@@ -153,4 +153,19 @@ run!(s)
 @test_throws ArgumentError Numav._is_dark_theme(:blue)
 @test Numav._read_cmd_output(`numav-nonexistent-command`) == ""
 
+p = 3.0 + 4.0im
+for (quantity, value) in [
+    (:magnitude, 5.0),
+    (:rms, 5.0/sqrt(2)),
+    (:spl, 20*log10(5.0/(sqrt(2)*20e-6))),
+    (:real, 3.0),
+    (:imaginary, 4.0),
+    (:phase, atan(4.0, 3.0)),
+]
+    (f, label) = Numav._pressure_quantity(quantity)
+    @test f(p) ≈ value
+    @test !isempty(label)
+end
+@test_throws ArgumentError Numav._pressure_quantity(:foo)
+
 end # @testset
