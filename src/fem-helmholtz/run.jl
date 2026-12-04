@@ -24,6 +24,35 @@ function _check_if_it_can_run(s::SimulationFemHelmholtz)
     return nothing
 end
 
+# Throws if a material property is zero or not finite at a simulated
+# frequency. The C++ part divides by density, speed of sound and impedance,
+# so these values would crash Julia instead of throwing an error. 0 Hz is
+# skipped, because the C++ part does not solve it (the result is zero).
+function _check_material_values(s::SimulationFemHelmholtz)
+    function check(values, region_count, region_of, quantity, kind)
+        for fi in 1:s._fi_count, ir in 1:region_count
+            iszero(s._fi_to_freq[fi]) && continue
+            value = values[ir, fi]
+            if iszero(value) || !isfinite(value)
+                throw(ArgumentError(
+                    "The $quantity of $kind region $(region_of(ir)) is " *
+                    "$value at $(s._fi_to_freq[fi]) Hz. It must be a " *
+                    "finite nonzero number."
+                ))
+            end
+        end
+    end
+    evr_of(ivr) = s._evr_ivr_bimap(ivr)
+    esr_of(isri) = s._esr_isri_bimap(isri)
+    check(s._ivr_to_density_values, s._ivr_count, evr_of,
+        "density", "volume")
+    check(s._ivr_to_soundspeed_values, s._ivr_count, evr_of,
+        "speed of sound", "volume")
+    check(s._isri_to_impedance_values, s._isri_count, esr_of,
+        "specific acoustic impedance", "surface")
+    return nothing
+end
+
 const _current_simulation = Ref{Union{SimulationFemHelmholtz,Nothing}}(nothing)
 const _current_pressure_dataset = Ref{Union{Any, Nothing}}(nothing)
 const _fi = Ref{Int}(0)
@@ -56,6 +85,7 @@ function run!(s::SimulationFemHelmholtz)
     _organize_velocity_region_data!(s)
     _organize_pressure_region_data!(s)
     _write_pq_matrices(s)
+    _check_material_values(s)
 
     file, pressure_dataset = _begin_hdf5_file(s)
     _write_simulation_inputs_to_hdf5_file(s, file)

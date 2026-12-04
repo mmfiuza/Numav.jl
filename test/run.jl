@@ -89,6 +89,57 @@ end
     @test_throws MethodError run!(s)
 end
 
+# Zero or non-finite material properties used to crash Julia inside the
+# C++ part. They are now rejected before it is called.
+@testset "invalid material properties" begin
+    function material_simulation(name; density = 1.21,
+            speed_of_sound = 343, impedance = 400, frequencies = [50.0])
+        s = meshed_simulation()
+        set_frequency!(s, vector = frequencies)
+        add_volume_material!(s, region = 1:2, density = 1.21,
+            speed_of_sound = 343)
+        add_volume_material!(s, region = 3, density = density,
+            speed_of_sound = speed_of_sound)
+        add_surface_material!(s, region = 6,
+            specific_acoustic_impedance = impedance)
+        add_sound_source!(s, coordinates = [0, 0, 0], volume_velocity = 1)
+        set_result_export_path!(s, output_path("material-" * name))
+        return s
+    end
+    for (name, kwargs) in (
+        ("zero-density", (density = 0,)),
+        ("zero-speed", (speed_of_sound = 0.0 + 0.0im,)),
+        ("zero-impedance", (impedance = 0,)),
+        ("nan-density", (density = NaN,)),
+        ("inf-speed", (speed_of_sound = Inf,)),
+        ("nan-impedance", (impedance = complex(1.0, NaN),)),
+        # zero only at one of the frequencies
+        ("zero-at-80", (density = f -> 80 - f, frequencies = [50.0, 80.0])),
+    )
+        s = material_simulation(name; kwargs...)
+        @test_throws ArgumentError run!(s)
+        @test !s._did_run
+        @test !isfile(s._hdf5_file_path)
+    end
+    # the message names the quantity, the region and the frequency
+    s = material_simulation("message", impedance = f -> f - 80,
+        frequencies = [50.0, 80.0])
+    message = error_message(() -> run!(s))
+    @test occursin("specific acoustic impedance", message)
+    @test occursin("region 6", message)
+    @test occursin("80.0 Hz", message)
+    # 0 Hz is not solved, so a zero there is accepted
+    s = material_simulation("zero-at-0-hz", density = f -> f,
+        impedance = f -> f, frequencies = [0.0, 50.0])
+    run!(s)
+    @test s._did_run
+    # negative and complex values are accepted
+    s = material_simulation("negative", density = -1.21,
+        speed_of_sound = 343 - 20im, impedance = -400 + 100im)
+    run!(s)
+    @test s._did_run
+end
+
 @testset "complete workflows" begin
     func(x) = x
 
