@@ -9,7 +9,8 @@ export
     Tetrahedron,
     Constant,
     Linear,
-    Quadratic
+    Quadratic,
+    Logarithmic
 
 abstract type Option end
 
@@ -30,3 +31,6 @@ const Linear = LinearOptionType()
 
 struct QuadraticOptionType <: Option end
 const Quadratic = QuadraticOptionType()
+
+struct LogarithmicOptionType <: Option end
+const Logarithmic = LogarithmicOptionType()

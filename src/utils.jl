@@ -34,6 +34,15 @@ function _cubic_range(start::Real, stop::Real, length::Integer)
     return @. cbrt( start^3 + (stop^3 - start^3) * x );
 end
 
+function _log_range(start::Real, stop::Real, length::Integer)
+    @assert length != 0 && length != 1
+    @assert start > 0 && stop > 0
+    v = exp.(range(log(start), log(stop), length=length))
+    v[begin] = start
+    v[end] = stop
+    return v
+end
+
 function _throw_simulation_not_applicable()
     throw(ArgumentError("Function not applicable to the simulation type"))
     return nothing

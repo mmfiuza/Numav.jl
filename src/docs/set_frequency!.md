@@ -7,7 +7,7 @@ Sets the frequecies to perform the simulations with two mutually exclusive ways 
 | `simulation` | `Simulation` | The simulation instance. |
 | **Keyword arguments** | | |
 | `max` | `Real` | Upper frequency limit (Hz). Required unless `steps` is provided. Mutually exclusive with `steps`. |
-| `min` | `Real` | Lower bound of the frequency range (Hz). Only usable together with `max`. Defaults to `0` if omitted. |
+| `min` | `Real` | Lower bound of the frequency range (Hz). Only usable together with `max`. Defaults to `0` if omitted. Must be greater than `0` when `sampling_density=Logarithmic`. |
 | `length` | `Integer` | Number of frequency steps to compute within the `min`/`max` range. Only usable together with `max`. Defaults to `4096` if omitted. |
 | `sampling_density` | `Numav.Option` | Sampling strategy to use within the range. Only usable together with `max`. Defaults to `Quadratic` if omitted. |
 | `step` | `Real` | Difference in Hertz between each frequency step, supposing equally spaced steps. Only usable together with `max`. Cannot be used together with `length` and `sampling_density`. |
@@ -20,6 +20,7 @@ Sets the frequecies to perform the simulations with two mutually exclusive ways 
 |:--|:--|
 | `Quadratic` (_default_) | Frequency discretization density grows quadratically with frequency. It tends to follow the modal density of rooms, being the recommended option for good accuracy and computation time balance. |
 | `Constant` | Frequency steps are evenly spaced (uniform spacing). Suitable for broadband analyses where equal resolution at all frequencies is desired. |
+| `Logarithmic` | Frequencies are geometrically spaced (constant ratio between consecutive steps), so the points look evenly spaced on a logarithmic frequency axis. Requires `min > 0`. |
  
 
 ---
@@ -44,6 +45,11 @@ Sets the frequecies to perform the simulations with two mutually exclusive ways 
 > Control how steps are distributed with `sampling_density` (defaults to `Quadratic` when not specified):
 > ```julia
 > set_frequency!(s, max=200, sampling_density=Constant)
+> ```
+
+> Space the steps evenly on a logarithmic frequency axis with `Logarithmic` (requires `min > 0`):
+> ```julia
+> set_frequency!(s, min=20, max=200, sampling_density=Logarithmic)
 > ```
 
 > Manually specify the exact frequencies with `vector`, for example to match measurement points or concentrate resolution around a resonance:

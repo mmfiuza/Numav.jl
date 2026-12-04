@@ -58,6 +58,13 @@ function set_frequency!(
                 vector = range(min, max, length=length)
             elseif sampling_density === Quadratic
                 vector = _cubic_range(min, max, length)
+            elseif sampling_density === Logarithmic
+                if min <= 0
+                    throw(ArgumentError(
+                        "`sampling_density=Logarithmic` requires `min > 0`"
+                    ))
+                end
+                vector = _log_range(min, max, length)
             else
                 throw(ArgumentError("Invalid `sampling_density` option"))
             end

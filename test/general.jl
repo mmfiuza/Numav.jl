@@ -49,6 +49,18 @@ s = create_simulation(
     element_shape = Tetrahedron,
     element_order = Linear
 )
+s_log = create_simulation(
+    numerical_method = Fem,
+    equation = Helmholtz,
+    element_shape = Tetrahedron,
+    element_order = Linear
+)
+set_frequency!(s_log, min=20, max=200, length=11, sampling_density=Logarithmic)
+f_log = get_frequency_vector(s_log)
+@test length(f_log) == 11
+@test f_log[begin] == 20
+@test f_log[end] == 200
+@test all(f_log[2:end] ./ f_log[1:end-1] .≈ 10^(1/10))
 @test_throws ErrorException run!(s)
 @test_throws ArgumentError set_frequency!(s, vector=[1,2], max=100)
 @test_throws ArgumentError set_frequency!(s, vector=[1,2], min=10)
@@ -59,6 +71,8 @@ s = create_simulation(
 @test_throws ArgumentError set_frequency!(s, max=300, step=1, length=200)
 @test_throws ArgumentError set_frequency!(s, max=300, step=1, sampling_density=Constant)
 @test_throws ArgumentError set_frequency!(s, max=300, sampling_density=Tetrahedron)
+@test_throws ArgumentError set_frequency!(s, max=300, sampling_density=Logarithmic)
+@test_throws ArgumentError set_frequency!(s, min=0, max=300, sampling_density=Logarithmic)
 set_frequency!(s, max=200)
 @test_throws ErrorException set_frequency!(s, vector=[20,30])
 load_mesh!(s, mesh_path)
