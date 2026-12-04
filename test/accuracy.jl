@@ -1,5 +1,7 @@
 # Copyright (c) 2026 Matheus Machado Fiuza <matheusmachadofiuza@gmail.com>
 
+# Compare Numav results to COMSOL
+
 @testset "accuracy" begin
 
 import DelimitedFiles
@@ -41,7 +43,7 @@ function test(linear_or_quadratic::String)
         element_order = ord
     )
     set_frequency!(s, min=10, max=100, step=1)
-    load_mesh!(s, "test1.bdf")
+    load_mesh!(s, MESH_PATH)
     add_volume_material!(s, region=1, density=1.2, speed_of_sound=343)
     add_volume_material!(s, region=2, density=1.0, speed_of_sound=100)
     add_volume_material!(s, region=3, density=f, speed_of_sound=f)
@@ -55,14 +57,16 @@ function test(linear_or_quadratic::String)
     add_sound_source!(s, coordinates=[0, 4, 0], volume_velocity=f)
     add_sound_source!(s, region=1, particle_velocity=5)
     add_sound_source!(s, region=2, particle_velocity=f)
-    set_result_export_path!(s, "result-actual-"*linear_or_quadratic*".h5")
+    result_path = output_path("accuracy-" * linear_or_quadratic)
+    set_result_export_path!(s, result_path)
     run!(s)
 
     # read simulated result
-    h5_actual = HDF5.h5open("result-actual-"*linear_or_quadratic*".h5")
+    h5_actual = HDF5.h5open(result_path)
     ni_count = 42
     p_actual = h5_actual["/results/pressure"][1:ni_count, :]
     xyz_actual = h5_actual["/inputs/mesh/nodes"][:, 1:ni_count]
+    close(h5_actual)
 
     # reorder nodes
     perm = sortperm(1:size(xyz_actual, 2), by = i -> 
@@ -73,7 +77,7 @@ function test(linear_or_quadratic::String)
 
     # read expected result
     p_expected, xyz_expected = read_expected_result(
-        "p-expected-"*linear_or_quadratic*".txt"
+        joinpath(@__DIR__, "p-expected-" * linear_or_quadratic * ".txt")
     )
 
     spl_actual = 20*log10.(abs.(p_actual)/sqrt(2)/20e-6);

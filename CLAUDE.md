@@ -30,7 +30,7 @@ Julia side layout: `src/Numav.jl` only `include`s files; generic pieces live in 
 
 Development happens in the Docker dev container (everything in `.devcontainer/`); paths below assume the repo is at `/workspace`.
 
-- Tests: `julia --project -e 'using Pkg; Pkg.test()'` (runs `test/runtests.jl`: `general.jl` + `accuracy.jl`). GLMakie is a dependency, so headless runs may need `xvfb-run`.
+- Tests: `julia --project -e 'using Pkg; Pkg.test()'` (runs `test/runtests.jl`, which includes one file per area: `simulation.jl`, `frequency.jl`, `mesh.jl`, `materials.jl`, `sources.jl`, `run.jl`, `output.jl`, `physics.jl`, `accuracy.jl`, `utils.jl`; shared helpers are in `test/helpers.jl`). GLMakie is a dependency, so headless runs may need `xvfb-run`.
 - Docs: `julia --project=docs docs/make.jl`; preview with `julia docs/preview.jl` (http://localhost:8000).
 - Julia-only work: `dev /workspace` in Pkg mode, so the registered JLL is used.
 - C++ work: follow "Option 2" in `contributing.md` (local JLL via Yggdrasil, `c++/generate_override.jl`, then rebuild `libnumav_julia` with CMake into `c++/override`). After changing C++, repeat only step 4.
