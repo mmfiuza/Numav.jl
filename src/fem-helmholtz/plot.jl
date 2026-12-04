@@ -229,8 +229,10 @@ function plot_pressure_field(
                 else
                     (cni_1, cni_2, cni_3, cni_4) =
                         _order_points(cni_vector, cni_to_xyz[dim], dim)
-                    push!(faces[dim], GLMakie.GLTriangleFace(cni_1, cni_3, cni_2))
-                    push!(faces[dim], GLMakie.GLTriangleFace(cni_1, cni_3, cni_4))
+                    push!(faces[dim],
+                        GLMakie.GLTriangleFace(cni_1, cni_3, cni_2))
+                    push!(faces[dim],
+                        GLMakie.GLTriangleFace(cni_1, cni_3, cni_4))
                 end
             else
                 @assert false
@@ -305,7 +307,10 @@ function plot_pressure_field(
             GLMakie.Theme(
                 Slider = slider,
                 IntervalSlider = slider,
-                Toggle = (framecolor_inactive = track, framecolor_active = hover),
+                Toggle = (
+                    framecolor_inactive = track,
+                    framecolor_active = hover,
+                ),
                 Textbox = (
                     bordercolor = GLMakie.RGBf(0.35, 0.35, 0.35),
                     bordercolor_hover = hover,

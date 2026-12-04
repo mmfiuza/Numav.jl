@@ -31,7 +31,8 @@ function _begin_hdf5_file(s::SimulationFemHelmholtz)
 
     solution_grp = HDF5.create_group(file, "results")
 
-    # Julia shape: (ni_count, fi_count)  -> disk/h5dump shape: (fi_count, ni_count)
+    # Julia shape: (ni_count, fi_count)
+    # -> disk/h5dump shape: (fi_count, ni_count)
     pressure_dataset = HDF5.create_dataset(
         solution_grp, "pressure", ComplexF64, (s._ni_count, s._fi_count);
         chunk = (s._ni_count, 1),
@@ -69,7 +70,8 @@ function _write_simulation_inputs_to_hdf5_file(
 
     # nodes
     nodes_data = Matrix{Float64}(s._ni_to_xyz)
-    dataset_nodes = HDF5.create_dataset(mesh_grp, "nodes", Float64, size(nodes_data))
+    dataset_nodes = HDF5.create_dataset(
+        mesh_grp, "nodes", Float64, size(nodes_data))
     write(dataset_nodes, nodes_data)
     HDF5.attributes(dataset_nodes)["units"] = "m"
     HDF5.API.h5ds_set_label(dataset_nodes.id, 0,

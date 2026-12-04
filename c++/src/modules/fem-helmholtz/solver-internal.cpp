@@ -11,7 +11,8 @@
 namespace numav {
 
 template <ElementShape S, ElementOrder O>
-void SimulationFemHelmholtz<S,O>::_define_sparsity_pattern_using_internal_solver()
+void SimulationFemHelmholtz<S,O>::
+    _define_sparsity_pattern_using_internal_solver()
 {
     // problem dimensions
     const uint64_t nzi_count = _ni_connections.size();

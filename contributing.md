@@ -156,6 +156,21 @@ The second entry of `CMAKE_PREFIX_PATH` is the directory of `libcxxwrap_julia`, 
 
 From now on, whenever you change the C++ code, repeat step 4 to rebuild and reinstall `libnumav_julia`. Steps 1 to 3 only need to be repeated if the recipe or the JLL itself changes, or if the `release` channel moves to a new minor version of Julia.
 
+## Conventions
+
+### Line length
+Each line of code must not pass 80 characters. This applies to every source file of the project: Julia, C++, CMake, shell scripts, the Dockerfile and configuration files such as GitHub workflows. Break long lines inside parentheses, brackets or braces, or with the line continuation of the language (`\` in shell scripts and in the Dockerfile). Long URLs and checksums can be split into variables or continued on the next line.
+
+The only exceptions are:
+- third-party code, in `c++/third-party/`, which is kept as it was obtained;
+- lines that cannot be split, such as a long path inside a JSON string (for example, in `.vscode/c_cpp_properties.json`);
+- Markdown files, where each paragraph is written in a single line, and raw HTML blocks in the documentation. Code examples in Markdown files should still follow the limit.
+
+To find the lines that pass the limit in a file, run:
+```
+awk 'length($0) > 80 {print FILENAME ":" FNR}' <file>
+```
+
 ## Documentation
 
 The documentation is built with the following command:

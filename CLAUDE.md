@@ -19,6 +19,7 @@ Julia side layout: `src/Numav.jl` only `include`s files; generic pieces live in 
 - Internal Julia functions and struct fields start with `_`; public API functions are `export`ed at the top of the file that defines them. Mutating functions end with `!`.
 - **Docstrings are not written inline.** Each public function's docs live in `src/docs/<function_name>.md` and are attached by `ExternalDocstrings.@define_docstrings`. A new public function needs a matching `.md` there (and usually an entry in `docs/src/`).
 - Every source file starts with the copyright header line used by the existing files.
+- Lines of code must not pass 80 characters (see "Conventions" in `contributing.md` for the exceptions).
 - Physical inputs use SI units; frequency-dependent quantities are `Fdpq` (see `docs/src/fdpq.md`).
 
 ## Versions

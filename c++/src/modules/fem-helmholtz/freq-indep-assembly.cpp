@@ -267,8 +267,8 @@ void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_vol_elements()
                 }
             }
         #elif NUMAV_STIF_INTEGRATION_METHOD == NUMAV_ANALYTIC
-            Eigen::Matrix<Float, ENIV_COUNT<S,O>, ENIV_COUNT<S,O>> stif_fi_part = 
-                get_stif_matrix_const_part<S,O>(coords_matrix);
+            Eigen::Matrix<Float, ENIV_COUNT<S,O>, ENIV_COUNT<S,O>>
+                stif_fi_part = get_stif_matrix_const_part<S,O>(coords_matrix);
 
             stif_fi_part /= tet_volume;
 
