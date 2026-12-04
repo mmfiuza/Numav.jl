@@ -30,6 +30,7 @@ A version number has the form `MAJOR.MINOR.PATCH`. Julia's package manager ([Pkg
 - `set_frequency!` now throws an `ArgumentError` for frequencies that make no physical sense: an empty `vector`, negative or non-finite frequencies, `min` greater than `max`, `length` smaller than 2 and a `step` that is not positive. Before, most of them were accepted, and `length` smaller than 2 threw an `AssertionError`.
 - `add_sound_source!` now throws an `ArgumentError` when `coordinates` has a `NaN` or infinite component. Before, the source was assigned to an invalid node.
 - `run!` no longer crashes Julia when a density, speed of sound or specific acoustic impedance is zero (or not finite) at a simulated frequency. It now throws an `ArgumentError` that names the quantity, the region and the frequency, before anything is computed or written.
+- `add_volume_material!`, `add_surface_material!` and `add_sound_source!` no longer leave a simulation partly changed when given a list of regions or points with an invalid item. They now check every item first, and add nothing if any of them is invalid. A region repeated in the list now throws an `ArgumentError`.
 - The error of `run!` when the frequency is not defined now points to `set_frequency!` instead of `set_maximum_frequency!`, which does not exist.
 
 ## [v0.4.0] - 2026-11-27

@@ -149,4 +149,34 @@ end
     @test !s._is_any_source_defined
 end
 
+# With a list of regions or points, an invalid one prevents the others from
+# being added.
+@testset "lists of regions or points are all or nothing" begin
+    s = meshed_simulation()
+    add_surface_material!(s, region = 3, specific_acoustic_impedance = 1)
+    @test_throws ErrorException add_sound_source!(s, region = [1, 999],
+        pressure = 1)
+    @test_throws ArgumentError add_sound_source!(s, region = [1, 2, 1],
+        particle_velocity = 1)
+    @test_throws ErrorException add_sound_source!(s, region = [1, 3],
+        pressure = 1)
+    @test_throws ArgumentError add_sound_source!(s,
+        coordinates = [[0, 0, 0], [0, 0, -Inf]], volume_velocity = 1)
+    @test_throws ArgumentError add_sound_source!(s,
+        coordinates = [[0, 0, 0], [1, 1]], pressure = 1)
+    @test_throws ArgumentError add_sound_source!(s, region = [1, 2],
+        pressure = "nonexistent.txt")
+    @test !s._is_any_source_defined
+    @test s._isrp_count == 0 && s._isrv_count == 0
+    @test s._vpi_count == 0 && s._ppi_count == 0
+    @test isempty(s._esr_isrp_bimap) && isempty(s._esr_isrv_bimap)
+    @test isempty(s._vpi_to_ni) && isempty(s._ppi_to_ni)
+    # the simulation is still usable
+    add_sound_source!(s, region = Int32[1, 2], pressure = 1)
+    add_sound_source!(s, coordinates = [[0, 0, 0], [5, 4, 3]],
+        volume_velocity = 1)
+    @test s._isrp_count == 2
+    @test s._vpi_to_ni == [18, 23]
+end
+
 end # @testset

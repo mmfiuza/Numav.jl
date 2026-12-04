@@ -96,4 +96,40 @@ end
     @test s._isri_count == 1
 end
 
+# With a list of regions, an invalid one prevents the others from being
+# assigned.
+@testset "lists of regions are all or nothing" begin
+    s = meshed_simulation()
+    @test_throws ErrorException add_volume_material!(s, region = [1, 999],
+        density = 1, speed_of_sound = 1)
+    @test_throws ArgumentError add_volume_material!(s, region = [1, 2, 1],
+        density = 1, speed_of_sound = 1)
+    add_volume_material!(s, region = 3, density = 1, speed_of_sound = 1)
+    @test_throws ErrorException add_volume_material!(s, region = [1, 3],
+        density = 1, speed_of_sound = 1)
+    @test_throws ArgumentError add_volume_material!(s, region = [1, 2],
+        density = "nonexistent.txt", speed_of_sound = 1)
+    @test s._ivr_count == 1
+    @test collect(keys(s._evr_ivr_bimap)) == [3]
+    @test length(s._ivr_to_density_func) == 1
+    # the simulation is still usable
+    add_volume_material!(s, region = Int32[1, 2], density = 1,
+        speed_of_sound = 1)
+    @test s._ivr_count == 3
+
+    s = meshed_simulation()
+    add_sound_source!(s, region = 8, pressure = 1)
+    @test_throws ErrorException add_surface_material!(s, region = [7, 999],
+        specific_acoustic_impedance = 1)
+    @test_throws ArgumentError add_surface_material!(s, region = [7, 7],
+        specific_acoustic_impedance = 1)
+    @test_throws ErrorException add_surface_material!(s, region = [7, 8],
+        specific_acoustic_impedance = 1)
+    @test s._isri_count == 0
+    @test isempty(s._esr_isri_bimap)
+    @test isempty(s._isri_to_impedance_func)
+    add_surface_material!(s, region = [7, 9], specific_acoustic_impedance = 1)
+    @test s._isri_count == 2
+end
+
 end # @testset
