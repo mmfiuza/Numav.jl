@@ -130,62 +130,62 @@ function _organize_impedance_region_data!(s::SimulationFemHelmholtz)
 end
 
 function _write_pq_matrices(s::SimulationFemHelmholtz)
-    # _ivr_to_density_values
-    s._ivr_to_density_values::Matrix{ComplexF64} =
+    # _ivr_fi_to_density
+    s._ivr_fi_to_density::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, s._ivr_count, s._fi_count)
     for fi in 1:s._fi_count
         for ivr in 1:s._ivr_count
-            s._ivr_to_density_values[ivr, fi] = 
+            s._ivr_fi_to_density[ivr, fi] = 
                 s._ivr_to_density_func[ivr](s._fi_to_freq[fi])
         end
     end
     
-    # _ivr_to_soundspeed_values
-    s._ivr_to_soundspeed_values::Matrix{ComplexF64} =
+    # _ivr_fi_to_soundspeed
+    s._ivr_fi_to_soundspeed::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, s._ivr_count, s._fi_count)
     for ivr in 1:s._ivr_count
         for fi in 1:s._fi_count
-            s._ivr_to_soundspeed_values[ivr, fi] =
+            s._ivr_fi_to_soundspeed[ivr, fi] =
                 s._ivr_to_soundspeed_func[ivr](s._fi_to_freq[fi])
         end
     end
 
-    # _isri_to_impedance_values
-    s._isri_to_impedance_values::Matrix{ComplexF64} =
+    # _isri_fi_to_impedance
+    s._isri_fi_to_impedance::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, s._isri_count, s._fi_count)
     for isri in 1:s._isri_count
         for fi in 1:s._fi_count
-            s._isri_to_impedance_values[isri, fi] =
+            s._isri_fi_to_impedance[isri, fi] =
                 s._isri_to_impedance_func[isri](s._fi_to_freq[fi])
         end
     end
 
-    # _isrv_to_velocity_values
-    s._isrv_to_velocity_values::Matrix{ComplexF64} =
+    # _isrv_fi_to_velocity
+    s._isrv_fi_to_velocity::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, s._isrv_count, s._fi_count)
     for isrv in 1:s._isrv_count
         for fi in 1:s._fi_count
-            s._isrv_to_velocity_values[isrv, fi] =
+            s._isrv_fi_to_velocity[isrv, fi] =
                 s._isrv_to_velocity_func[isrv](s._fi_to_freq[fi])
         end
     end
 
-    # _vpi_to_volvel_values
-    s._vpi_to_volvel_values::Matrix{ComplexF64} =
+    # _vpi_fi_to_volvel
+    s._vpi_fi_to_volvel::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, s._vpi_count, s._fi_count)
     for vpi in 1:s._vpi_count
         for fi in 1:s._fi_count
-            s._vpi_to_volvel_values[vpi, fi] =
+            s._vpi_fi_to_volvel[vpi, fi] =
                 s._vpi_to_volvel_func[vpi](s._fi_to_freq[fi])
         end
     end
 
-    # _pvi_to_pressure_values
-    s._pvi_to_pressure_values::Matrix{ComplexF64} =
+    # _pvi_fi_to_pressure
+    s._pvi_fi_to_pressure::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, s._pvi_count, s._fi_count)
     for pvi in 1:s._pvi_count
         for fi in 1:s._fi_count
-            s._pvi_to_pressure_values[pvi, fi] =
+            s._pvi_fi_to_pressure[pvi, fi] =
                 s._pvi_to_pressure_func[pvi](s._fi_to_freq[fi])
         end
     end

@@ -61,15 +61,15 @@ using Bijections: Bijection
     _ppi_to_pressure_func::Vector{Function} = []
     _pvi_to_pressure_func::Vector{Function} = []
 
-    _ivr_to_density_values::Matrix{ComplexF64} = Matrix{ComplexF64}(undef, 0, 0)
-    _ivr_to_soundspeed_values::Matrix{ComplexF64} =
+    _ivr_fi_to_density::Matrix{ComplexF64} = Matrix{ComplexF64}(undef, 0, 0)
+    _ivr_fi_to_soundspeed::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, 0, 0)
-    _isri_to_impedance_values::Matrix{ComplexF64} =
+    _isri_fi_to_impedance::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, 0, 0)
-    _isrv_to_velocity_values::Matrix{ComplexF64} =
+    _isrv_fi_to_velocity::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, 0, 0)
-    _vpi_to_volvel_values::Matrix{ComplexF64} = Matrix{ComplexF64}(undef, 0, 0)
-    _pvi_to_pressure_values::Matrix{ComplexF64} =
+    _vpi_fi_to_volvel::Matrix{ComplexF64} = Matrix{ComplexF64}(undef, 0, 0)
+    _pvi_fi_to_pressure::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, 0, 0)
 
     _vpi_to_ni::Vector{Int} = []

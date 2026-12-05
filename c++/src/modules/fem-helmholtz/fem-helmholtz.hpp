@@ -94,23 +94,23 @@ public:
 
     fz::SafePtr<const std::array<uint64_t, ENIV_COUNT<S,O>>> _vei_to_ni;
     fz::SafePtr<const uint64_t> _vei_to_ivr;
-    fz::SafePtr<const Cmplx> _ivr_to_density;
-    fz::SafePtr<const Cmplx> _ivr_to_soundspeed;
+    fz::SafePtr<const Cmplx> _ivr_fi_to_density;
+    fz::SafePtr<const Cmplx> _ivr_fi_to_soundspeed;
 
     fz::SafePtr<const std::array<uint64_t, ENIS_COUNT<S,O>>> _isei_to_ni;
     fz::SafePtr<const uint64_t> _isei_to_isri;
-    fz::SafePtr<const Cmplx> _isri_to_impedance;
+    fz::SafePtr<const Cmplx> _isri_fi_to_impedance;
 
     fz::SafePtr<const uint64_t> _vpi_to_ni;
-    fz::SafePtr<const Cmplx> _vpi_to_volvel;
+    fz::SafePtr<const Cmplx> _vpi_fi_to_volvel;
 
     fz::SafePtr<const std::array<uint64_t, ENIS_COUNT<S,O>>> _vsei_to_ni;
     fz::SafePtr<const uint64_t> _vsei_to_isrv;
-    fz::SafePtr<const Cmplx> _isrv_to_velocity;
+    fz::SafePtr<const Cmplx> _isrv_fi_to_velocity;
     
     fz::SafePtr<const uint64_t> _pni_to_ni;
     fz::SafePtr<const uint64_t> _pvi_to_pni_count;
-    fz::SafePtr<const Cmplx> _pvi_to_pressure;
+    fz::SafePtr<const Cmplx> _pvi_fi_to_pressure;
 
     fz::SafePtr<std::pair<uint64_t, uint64_t>> _ni_connections;
     fz::SafePtr<fz::SafePtr<Float>> _ivr_to_stif_fi_part;

@@ -39,14 +39,14 @@ void SimulationFemHelmholtz<S,O>::_solve_systems()
 
         // add point volume velocity to b vector
         for (uint64_t vpi = 0UL; vpi != _vpi_count; ++vpi) {
-            const Cmplx volvel = _vpi_to_volvel[fi*_vpi_count + vpi];
+            const Cmplx volvel = _vpi_fi_to_volvel[fi*_vpi_count + vpi];
             *_vpi_to_ptr_in_b[vpi] += Cmplx(0_F, omega) * volvel;
         }
 
         // add surface velocity to b vector
         for (uint64_t isrv = 0UL; isrv != _isrv_count; ++isrv)
         {
-            const Cmplx velocity = _isrv_to_velocity[fi*_isrv_count + isrv];
+            const Cmplx velocity = _isrv_fi_to_velocity[fi*_isrv_count + isrv];
             const Cmplx fd_part = Cmplx(0_F, omega) * velocity;
             const uint64_t fipi_count = _isrv_to_ptr_in_b[isrv].size();
             for (uint64_t fipi = 0UL; fipi != fipi_count; ++fipi) {
@@ -58,7 +58,7 @@ void SimulationFemHelmholtz<S,O>::_solve_systems()
         // add damping matrix to a
         for (uint64_t isri = 0UL; isri != _isri_count; ++isri)
         {
-            const Cmplx impedance = _isri_to_impedance[fi*_isri_count+isri];
+            const Cmplx impedance = _isri_fi_to_impedance[fi*_isri_count+isri];
             const Cmplx damp_fd_part = Cmplx(0_F, omega) / impedance;
             const uint64_t fipi_count = _isri_to_ptr_in_a[isri].size();
             for (uint64_t fipi = 0UL; fipi != fipi_count; ++fipi) {
@@ -70,8 +70,8 @@ void SimulationFemHelmholtz<S,O>::_solve_systems()
         // add stiffness and mass matrix to a
         for (uint64_t ivr = 0UL; ivr != _ivr_count; ++ivr)
         {
-            const Cmplx density = _ivr_to_density[fi*_ivr_count + ivr];
-            const Cmplx soundspeed = _ivr_to_soundspeed[fi*_ivr_count+ivr];
+            const Cmplx density = _ivr_fi_to_density[fi*_ivr_count + ivr];
+            const Cmplx soundspeed = _ivr_fi_to_soundspeed[fi*_ivr_count+ivr];
             const Cmplx stif_fd_part = Cmplx(1_F, 0_F) / density;
             const Cmplx mass_fd_part =
                 omega_squared / (density * soundspeed * soundspeed);
@@ -87,7 +87,7 @@ void SimulationFemHelmholtz<S,O>::_solve_systems()
         // add pressure to a and b
         for (uint64_t pvi = 0UL; pvi != _pvi_count; ++pvi)
         {
-            const Cmplx pressure = _pvi_to_pressure[fi*_pvi_count + pvi];
+            const Cmplx pressure = _pvi_fi_to_pressure[fi*_pvi_count + pvi];
             const uint64_t fipi_count = _pvi_to_pni_count[pvi];
             for (uint64_t fipi = 0UL; fipi != fipi_count; ++fipi) {
                 *_pvi_to_ptr_in_a[pvi][fipi] += PENALTY_METHOD_CONSTANT;

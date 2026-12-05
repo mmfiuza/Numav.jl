@@ -44,11 +44,11 @@ function _check_material_values(s::SimulationFemHelmholtz)
     end
     evr_of(ivr) = s._evr_ivr_bimap(ivr)
     esr_of(isri) = s._esr_isri_bimap(isri)
-    check(s._ivr_to_density_values, s._ivr_count, evr_of,
+    check(s._ivr_fi_to_density, s._ivr_count, evr_of,
         "density", "volume")
-    check(s._ivr_to_soundspeed_values, s._ivr_count, evr_of,
+    check(s._ivr_fi_to_soundspeed, s._ivr_count, evr_of,
         "speed of sound", "volume")
-    check(s._isri_to_impedance_values, s._isri_count, esr_of,
+    check(s._isri_fi_to_impedance, s._isri_count, esr_of,
         "specific acoustic impedance", "surface")
     return nothing
 end
@@ -119,30 +119,30 @@ function run!(s::SimulationFemHelmholtz)
         UInt64.(vec(s._vei_to_ni) .- 1),
         UInt64.(s._vei_to_ivr .- 1),
         s._vei_count,
-        vec(s._ivr_to_density_values),
-        vec(s._ivr_to_soundspeed_values),
+        vec(s._ivr_fi_to_density),
+        vec(s._ivr_fi_to_soundspeed),
         s._ivr_count,
         # surface materials
         UInt64.(vec(s._isei_to_ni) .- 1),
         UInt64.(s._isei_to_isri .- 1),
         s._isei_count,
-        vec(s._isri_to_impedance_values),
+        vec(s._isri_fi_to_impedance),
         s._isri_count,
         # volume velocity
         UInt64.(s._vpi_to_ni .- 1),
-        vec(s._vpi_to_volvel_values),
+        vec(s._vpi_fi_to_volvel),
         s._vpi_count,
         # surface velocity
         UInt64.(vec(s._vsei_to_ni) .- 1),
         UInt64.(s._vsei_to_isrv .- 1),
         s._vsei_count,
-        vec(s._isrv_to_velocity_values),
+        vec(s._isrv_fi_to_velocity),
         s._isrv_count,
         # pressure
         UInt64.(s._pni_to_ni .- 1),
         s._pni_count,
         UInt64.(s._pvi_to_pni_count),
-        vec(s._pvi_to_pressure_values),
+        vec(s._pvi_fi_to_pressure),
         s._pvi_count,
         # export
         s._x,
