@@ -4,8 +4,9 @@
 
 # Starts the dev container from a terminal and opens a bash shell in it. If the
 # container is already running (for example, started by VS Code), it just
-# opens a shell in it. Before starting, adds SSH keys from a given directory
-# (or ~/.ssh) to the host's ssh-agent, so git over SSH works inside.
+# opens a shell in it. Makes sure an ssh-agent runs at a fixed path shared
+# with the container, and adds SSH keys from a given directory (or ~/.ssh) to
+# it, so git over SSH works inside.
 #
 # Usage: ./.devcontainer/start-container.sh [path-to-ssh-keys]
 
@@ -14,17 +15,29 @@ set -e
 # Move to the script's directory (.devcontainer/)
 cd "$(dirname "$0")"
 
+# Directory of the agent socket, mounted at /ssh-agent by docker-compose.yml
+AGENT_DIR="$HOME/.cache/numav/ssh-agent"
+
+# Start an ssh-agent at $AGENT_DIR/agent.sock, unless one already runs there.
+# The path never changes, so the container keeps working across restarts.
+start_ssh_agent() {
+    mkdir -p "$AGENT_DIR"
+    export SSH_AUTH_SOCK="$AGENT_DIR/agent.sock"
+    # ssh-add -l exits with 2 when it cannot reach an agent
+    local status=0
+    ssh-add -l >/dev/null 2>&1 || status=$?
+    if [ "$status" -eq 2 ]; then
+        rm -f "$SSH_AUTH_SOCK"
+        ssh-agent -a "$SSH_AUTH_SOCK" >/dev/null
+    fi
+}
+
 # Add all private keys from a directory to ssh-agent
 add_ssh_keys() {
     local key_dir="${1:-$HOME/.ssh}"  # Default to ~/.ssh if no argument
 
     if [ ! -d "$key_dir" ]; then
         echo "Warning: directory $key_dir does not exist, no SSH keys added" >&2
-        return 0
-    fi
-    if [ -z "$SSH_AUTH_SOCK" ]; then
-        echo "Warning: ssh-agent is not running, git over SSH will not" \
-            "work inside the container" >&2
         return 0
     fi
 
@@ -58,8 +71,10 @@ HOST_UID=$(id -u)
 HOST_GID=$(id -g)
 export HOST_UID HOST_GID
 
+start_ssh_agent
+add_ssh_keys "$1"
+
 if [ -z "$(docker compose ps --status running -q numav)" ]; then
-    add_ssh_keys "$1"
     docker compose up -d --build
     # Wait until the entrypoint has remapped devuser to the host UID
     for _ in $(seq 60); do

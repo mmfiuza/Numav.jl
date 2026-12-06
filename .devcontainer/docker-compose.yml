@@ -18,15 +18,18 @@ services:
     working_dir: /workspace
     volumes:
       - ..:/workspace
-      # Host SSH agent, used by start-container.sh. VS Code forwards its own
-      # agent and overrides SSH_AUTH_SOCK in its sessions. If the host has no
-      # agent, Docker creates an empty directory here, which is harmless.
-      - ${SSH_AUTH_SOCK:-/tmp/numav-no-ssh-agent}:/ssh-agent
+      # Directory holding the SSH agent socket started by start-container.sh.
+      # A fixed directory is mounted, not the socket itself: the socket of a
+      # login session changes on every WSL or host restart, while the
+      # container keeps its mounts, so a mounted socket would go stale and
+      # stop the container from starting. VS Code forwards its own agent and
+      # overrides SSH_AUTH_SOCK in its sessions.
+      - ${HOME}/.cache/numav/ssh-agent:/ssh-agent
       - /etc/localtime:/etc/localtime:ro
       # Claude Code login and settings, kept across container rebuilds.
       - claude-config:/home/devuser/.claude
     environment:
-      SSH_AUTH_SOCK: /ssh-agent
+      SSH_AUTH_SOCK: /ssh-agent/agent.sock
       CLAUDE_CONFIG_DIR: /home/devuser/.claude
       # Set by start-container.sh. 0 means "do not remap devuser", which is
       # the case under VS Code, which remaps the UID itself.

@@ -7,8 +7,10 @@
 # index for reproducibility (works on x86_64 and aarch64 hosts). To update,
 # take the new digest from
 # `docker buildx imagetools inspect debian:trixie-slim`.
-FROM debian:trixie-slim@sha256:\
-8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+# Keep this FROM on a single line: the Dev Containers extension reads the
+# image name from the Dockerfile itself and does not understand a `\`
+# continuation here.
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 # make pipes (e.g. `curl | bash`) fail if any command in them fails
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]

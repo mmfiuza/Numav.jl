@@ -11,6 +11,11 @@
   "service": "numav",
   "workspaceFolder": "/workspace",
 
+  // Runs on the host before the container starts. Creates the SSH agent
+  // directory mounted by docker-compose.yml, so Docker does not create it
+  // owned by root, which would stop start-container.sh from using it.
+  "initializeCommand": "mkdir -p \"$HOME/.cache/numav/ssh-agent\"",
+
   // Keep the image's entrypoint and command (the container stays up via tty).
   "overrideCommand": false,
 
