@@ -21,32 +21,32 @@ SimulationFemHelmholtz<S,O>::~SimulationFemHelmholtz() {
     _b_row_idx.free();
     _b_vals.free();
     for (uint64_t ivr = 0UL; ivr != _ivr_count; ++ivr) {
-        _ivr_to_stif_fi_part[ivr].free();
-        _ivr_to_mass_fi_part[ivr].free();
-        _ivr_to_ptr_in_a[ivr].free();
+        _ivr_to_mnzi_to_stif_fip[ivr].free();
+        _ivr_to_mnzi_to_mass_fip[ivr].free();
+        _ivr_to_mnzi_to_ptr_in_a[ivr].free();
     }
-    _ivr_to_stif_fi_part.free();
-    _ivr_to_mass_fi_part.free();
-    _ivr_to_ptr_in_a.free();
+    _ivr_to_mnzi_to_stif_fip.free();
+    _ivr_to_mnzi_to_mass_fip.free();
+    _ivr_to_mnzi_to_ptr_in_a.free();
     for (uint64_t isri = 0UL; isri != _isri_count; ++isri) {
-        _isri_to_damp_fi_part[isri].free();
-        _isri_to_ptr_in_a[isri].free();
+        _isri_to_mnzi_to_damp_fip[isri].free();
+        _isri_to_mnzi_to_ptr_in_a[isri].free();
     }
-    _isri_to_damp_fi_part.free();
-    _isri_to_ptr_in_a.free();
+    _isri_to_mnzi_to_damp_fip.free();
+    _isri_to_mnzi_to_ptr_in_a.free();
     _vpi_to_ptr_in_b.free();
     for (uint64_t isrv = 0UL; isrv != _isrv_count; ++isrv) {
-        _isrv_to_forc_fi_part[isrv].free();
-        _isrv_to_ptr_in_b[isrv].free();
+        _isrv_to_mnzi_to_forc_fip[isrv].free();
+        _isrv_to_mnzi_to_ptr_in_b[isrv].free();
     }
-    _isrv_to_forc_fi_part.free();
-    _isrv_to_ptr_in_b.free();
+    _isrv_to_mnzi_to_forc_fip.free();
+    _isrv_to_mnzi_to_ptr_in_b.free();
     for (uint64_t pvi = 0UL; pvi != _pvi_count; ++pvi) {
-        _pvi_to_ptr_in_a[pvi].free();
-        _pvi_to_ptr_in_b[pvi].free();
+        _pvi_to_mnzi_to_ptr_in_a[pvi].free();
+        _pvi_to_mnzi_to_ptr_in_b[pvi].free();
     }
-    _pvi_to_ptr_in_a.free();
-    _pvi_to_ptr_in_b.free();
+    _pvi_to_mnzi_to_ptr_in_a.free();
+    _pvi_to_mnzi_to_ptr_in_b.free();
     // _x.free();
     #if NUMAV_SYSTEM_SOLVER == NUMAV_INTERNAL
         _b_dense.free();

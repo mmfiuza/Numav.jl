@@ -16,16 +16,16 @@ function _read_fdpq_table(filename::AbstractString)
     return (freq, fdpqv)
 end
 
-function _fdpq_to_function(fdpqv::Fdpq)::Function
-    if fdpqv isa Number
-        return (_ -> fdpqv)
-    elseif fdpqv isa AbstractString
-        intrp = Interpolations.linear_interpolation(_read_fdpq_table(fdpqv)...) 
+function _fdpq_to_function(fdpq::Fdpq)::Function
+    if fdpq isa Number
+        return (_ -> fdpq)
+    elseif fdpq isa AbstractString
+        intrp = Interpolations.linear_interpolation(_read_fdpq_table(fdpq)...) 
         return (x -> intrp(x))
-    elseif fdpqv isa Function
-        return fdpqv
+    elseif fdpq isa Function
+        return fdpq
     end
-    throw(ArgumentError("Invalid type of `pqv`"))
+    throw(ArgumentError("Invalid type of physical quantity"))
 end
 
 function _cubic_range(start::Real, stop::Real, length::Integer)

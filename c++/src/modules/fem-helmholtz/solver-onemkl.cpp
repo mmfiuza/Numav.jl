@@ -18,26 +18,26 @@ void SimulationFemHelmholtz<S,O>::_define_sparsity_pattern_using_onemkl_solver()
 {
     // problem dimensions
     const MKL_INT node_count = static_cast<MKL_INT>(_ni_count);
-    const MKL_INT nnz_count = static_cast<MKL_INT>(_ni_connections.size());
+    const MKL_INT nzi_count = static_cast<MKL_INT>(_nzi_to_ni_pair.size());
     
     // create a_col_idx and a_row_ptr
-    fz::SafePtr<MKL_INT> a_col_idx(nnz_count);
+    fz::SafePtr<MKL_INT> a_col_idx(nzi_count);
     fz::SafePtr<MKL_INT> a_row_ptr(node_count + 1UL);
     MKL_INT* it_a_col_idx = a_col_idx.begin();
     MKL_INT* it_a_row_ptr = a_row_ptr.begin();
-    auto it_ni_connections = _ni_connections.begin();
+    auto it_nzi_to_ni_pair = _nzi_to_ni_pair.begin();
     uint64_t current_row = std::numeric_limits<uint64_t>::max();
-    for (MKL_INT i = static_cast<MKL_INT>(0); i != nnz_count; ++i) {
-        *it_a_col_idx = it_ni_connections->second;
+    for (MKL_INT i = static_cast<MKL_INT>(0); i != nzi_count; ++i) {
+        *it_a_col_idx = it_nzi_to_ni_pair->second;
         ++it_a_col_idx;
-        if (it_ni_connections->first != current_row) {
-            current_row = it_ni_connections->first;
+        if (it_nzi_to_ni_pair->first != current_row) {
+            current_row = it_nzi_to_ni_pair->first;
             *it_a_row_ptr = i; 
             ++it_a_row_ptr;
         }
-        ++it_ni_connections;
+        ++it_nzi_to_ni_pair;
     }
-    *it_a_row_ptr = nnz_count;
+    *it_a_row_ptr = nzi_count;
     ++it_a_row_ptr;
     
     // error code
@@ -58,7 +58,7 @@ void SimulationFemHelmholtz<S,O>::_define_sparsity_pattern_using_onemkl_solver()
         node_count,
         node_count,
         a_col_idx.data(),
-        nnz_count
+        nzi_count
     );
     if (error_id != MKL_DSS_SUCCESS) {
         print_dss_error(error_id);

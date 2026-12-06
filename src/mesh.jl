@@ -35,9 +35,9 @@ function _load_bdf!(s::SimulationWithMesh, path_to_mesh::AbstractString)
             end
         end
 
-        s._ni_to_xyz = Matrix{Float64}(undef, 3, s._ni_count)
-        s._sei_to_ni = Matrix{Int}(undef, _enis_count(s), s._sei_count)
-        s._vei_to_ni = Matrix{Int}(undef, _eniv_count(s), s._vei_count)
+        s._di_ni_to_xyz = Matrix{Float64}(undef, 3, s._ni_count)
+        s._enis_sei_to_ni = Matrix{Int}(undef, _enis_count(s), s._sei_count)
+        s._eniv_vei_to_ni = Matrix{Int}(undef, _eniv_count(s), s._vei_count)
         s._sei_to_esr = Vector{Int}(undef, s._sei_count)
         s._vei_to_evr = Vector{Int}(undef, s._vei_count)
 
@@ -49,7 +49,7 @@ function _load_bdf!(s::SimulationWithMesh, path_to_mesh::AbstractString)
         for line in eachline(file)
             if startswith(line, "GRID    ")
                 ni = Int(parse(Float64, strip(line[9:16])))
-                s._ni_to_xyz[:, ni] = [
+                s._di_ni_to_xyz[:, ni] = [
                     parse(Float64, strip(line[25:32])),
                     parse(Float64, strip(line[33:40])),
                     parse(Float64, strip(line[41:48])),
@@ -59,7 +59,7 @@ function _load_bdf!(s::SimulationWithMesh, path_to_mesh::AbstractString)
                 esr = parse(Int, strip(line[17:24]))
                 push!(s._existing_esr, esr)
                 s._sei_to_esr[sei] = esr
-                s._sei_to_ni[1:3, sei] = [
+                s._enis_sei_to_ni[1:3, sei] = [
                     parse(Int, strip(line[25:32])),
                     parse(Int, strip(line[33:40])),
                     parse(Int, strip(line[41:48])),
@@ -70,7 +70,7 @@ function _load_bdf!(s::SimulationWithMesh, path_to_mesh::AbstractString)
                 evr = parse(Int, strip(line[17:24]))
                 push!(s._existing_evr, evr)
                 s._vei_to_evr[vei] = evr
-                s._vei_to_ni[1:4, vei] = [
+                s._eniv_vei_to_ni[1:4, vei] = [
                     parse(Int, strip(line[25:32])),
                     parse(Int, strip(line[33:40])),
                     parse(Int, strip(line[41:48])),
@@ -94,61 +94,63 @@ function _generate_non_vtx_nodes!(s::SimulationFemHelmholtz)
     ENIS_COUNT_LIN = _enis_count(ElementOrder_LINEAR)
     ENIV_COUNT_LIN = _eniv_count(ElementOrder_LINEAR)
 
-    idxs_extra_nodes = Dict{Tuple{Int,Int}, Int}()
+    ni_pair_to_extra_ni = Dict{Tuple{Int,Int}, Int}()
 
-    # first pass: count extra nodes and save idx tuples
+    # first pass: count extra nodes and save their node pairs
     is_extra_node = falses(length(VTX_PAIRS_VOL), s._vei_count)
     for vei in 1:s._vei_count
         for i in eachindex(VTX_PAIRS_VOL)
-            a, b = VTX_PAIRS_VOL[i]
-            n1 = s._vei_to_ni[a, vei]
-            n2 = s._vei_to_ni[b, vei]
-            tup = n1 < n2 ? (n1, n2) : (n2, n1)
+            eniv_1, eniv_2 = VTX_PAIRS_VOL[i]
+            ni_1 = s._eniv_vei_to_ni[eniv_1, vei]
+            ni_2 = s._eniv_vei_to_ni[eniv_2, vei]
+            ni_pair = ni_1 < ni_2 ? (ni_1, ni_2) : (ni_2, ni_1)
 
-            if !haskey(idxs_extra_nodes, tup)
+            if !haskey(ni_pair_to_extra_ni, ni_pair)
                 is_extra_node[i, vei] = true
                 s._ni_count += 1
-                s._vei_to_ni[ENIV_COUNT_LIN + i, vei] = s._ni_count
-                idxs_extra_nodes[tup] = s._ni_count
+                s._eniv_vei_to_ni[ENIV_COUNT_LIN + i, vei] = s._ni_count
+                ni_pair_to_extra_ni[ni_pair] = s._ni_count
             else
                 is_extra_node[i, vei] = false
-                s._vei_to_ni[ENIV_COUNT_LIN + i, vei] = idxs_extra_nodes[tup]
+                s._eniv_vei_to_ni[ENIV_COUNT_LIN + i, vei] =
+                    ni_pair_to_extra_ni[ni_pair]
             end
         end
     end
 
-    # grow _ni_to_xyz to fit the newly counted nodes
-    ni_to_xyz_new = zeros(Float64, 3, s._ni_count)
-    ni_to_xyz_new[:, 1:size(s._ni_to_xyz, 2)] .= s._ni_to_xyz
-    s._ni_to_xyz = ni_to_xyz_new
+    # grow _di_ni_to_xyz to fit the newly counted nodes
+    di_ni_to_xyz_new = zeros(Float64, 3, s._ni_count)
+    di_ni_to_xyz_new[:, 1:size(s._di_ni_to_xyz, 2)] .= s._di_ni_to_xyz
+    s._di_ni_to_xyz = di_ni_to_xyz_new
 
     # second pass: create the extra nodes and assign to volume elements
     for vei in 1:s._vei_count
         for i in eachindex(VTX_PAIRS_VOL)
             is_extra_node[i, vei] || continue
 
-            a, b = VTX_PAIRS_VOL[i]
-            n1 = s._vei_to_ni[a, vei]
-            n2 = s._vei_to_ni[b, vei]
-            tup = n1 < n2 ? (n1, n2) : (n2, n1)
+            eniv_1, eniv_2 = VTX_PAIRS_VOL[i]
+            ni_1 = s._eniv_vei_to_ni[eniv_1, vei]
+            ni_2 = s._eniv_vei_to_ni[eniv_2, vei]
+            ni_pair = ni_1 < ni_2 ? (ni_1, ni_2) : (ni_2, ni_1)
 
-            x = (s._ni_to_xyz[1, tup[1]] + s._ni_to_xyz[1, tup[2]]) / 2
-            y = (s._ni_to_xyz[2, tup[1]] + s._ni_to_xyz[2, tup[2]]) / 2
-            z = (s._ni_to_xyz[3, tup[1]] + s._ni_to_xyz[3, tup[2]]) / 2
+            x = (s._di_ni_to_xyz[1, ni_1] + s._di_ni_to_xyz[1, ni_2]) / 2
+            y = (s._di_ni_to_xyz[2, ni_1] + s._di_ni_to_xyz[2, ni_2]) / 2
+            z = (s._di_ni_to_xyz[3, ni_1] + s._di_ni_to_xyz[3, ni_2]) / 2
 
-            idx_extra_node = idxs_extra_nodes[tup]
-            s._ni_to_xyz[:, idx_extra_node] = [x, y, z]
+            extra_ni = ni_pair_to_extra_ni[ni_pair]
+            s._di_ni_to_xyz[:, extra_ni] = [x, y, z]
         end
     end
 
     # third pass: assign nodes to surface elements
     for sei in 1:s._sei_count
         for i in eachindex(VTX_PAIRS_SFC)
-            a, b = VTX_PAIRS_SFC[i]
-            n1 = s._sei_to_ni[a, sei]
-            n2 = s._sei_to_ni[b, sei]
-            tup = n1 < n2 ? (n1, n2) : (n2, n1)
-            s._sei_to_ni[ENIS_COUNT_LIN + i, sei] = idxs_extra_nodes[tup]
+            enis_1, enis_2 = VTX_PAIRS_SFC[i]
+            ni_1 = s._enis_sei_to_ni[enis_1, sei]
+            ni_2 = s._enis_sei_to_ni[enis_2, sei]
+            ni_pair = ni_1 < ni_2 ? (ni_1, ni_2) : (ni_2, ni_1)
+            s._enis_sei_to_ni[ENIS_COUNT_LIN + i, sei] =
+                ni_pair_to_extra_ni[ni_pair]
         end
     end
     return nothing
@@ -186,9 +188,9 @@ function _get_closest_node(
     ni_closest = 0
     for ni in 1:s._ni_count
         distance_squared =
-            (s._ni_to_xyz[1, ni] - xyz[1])^2 +
-            (s._ni_to_xyz[2, ni] - xyz[2])^2 +
-            (s._ni_to_xyz[3, ni] - xyz[3])^2
+            (s._di_ni_to_xyz[1, ni] - xyz[1])^2 +
+            (s._di_ni_to_xyz[2, ni] - xyz[2])^2 +
+            (s._di_ni_to_xyz[3, ni] - xyz[3])^2
         if distance_squared < minimum_distance_squared
             minimum_distance_squared = distance_squared
             ni_closest = ni

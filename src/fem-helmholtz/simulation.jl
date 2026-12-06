@@ -18,9 +18,9 @@ using Bijections: Bijection
     _ni_count::Int = 0
     _sei_count::Int = 0
     _vei_count::Int = 0
-    _isei_count::Int = 0
-    _vsei_count::Int = 0
-    _psei_count::Int = 0
+    _seii_count::Int = 0
+    _seiv_count::Int = 0
+    _seip_count::Int = 0
     _ivr_count::Int = 0
     _isri_count::Int = 0
     _isrp_count::Int = 0
@@ -30,19 +30,19 @@ using Bijections: Bijection
     _pni_count::Int = 0
     _pvi_count::Int = 0
 
-    _ni_to_xyz::Matrix{Float64} = Matrix{Float64}(undef, 0, 0)
-    _sei_to_ni::Matrix{Int} = Matrix{Int}(undef, 0, 0)
-    _vei_to_ni::Matrix{Int} = Matrix{Int}(undef, 0, 0)
+    _di_ni_to_xyz::Matrix{Float64} = Matrix{Float64}(undef, 0, 0)
+    _enis_sei_to_ni::Matrix{Int} = Matrix{Int}(undef, 0, 0)
+    _eniv_vei_to_ni::Matrix{Int} = Matrix{Int}(undef, 0, 0)
     _sei_to_esr::Vector{Int} = []
     _vei_to_evr::Vector{Int} = []
 
     _vei_to_ivr::Vector{Int} = []
-    _isei_to_ni::Matrix{Int} = Matrix{Int}(undef, 0, 0)
-    _isei_to_isri::Vector{Int} = []
-    _vsei_to_ni::Matrix{Int} = Matrix{Int}(undef, 0, 0)
-    _vsei_to_isrv::Vector{Int} = []
-    _psei_to_ni::Matrix{Int} = Matrix{Int}(undef, 0, 0)
-    _psei_to_isrp::Vector{Int} = []
+    _enis_seii_to_ni::Matrix{Int} = Matrix{Int}(undef, 0, 0)
+    _seii_to_isri::Vector{Int} = []
+    _enis_seiv_to_ni::Matrix{Int} = Matrix{Int}(undef, 0, 0)
+    _seiv_to_isrv::Vector{Int} = []
+    _enis_seip_to_ni::Matrix{Int} = Matrix{Int}(undef, 0, 0)
+    _seip_to_isrp::Vector{Int} = []
 
     _existing_evr::Set{Int} = Set{Int}()
     _existing_esr::Set{Int} = Set{Int}()
@@ -61,14 +61,16 @@ using Bijections: Bijection
     _ppi_to_pressure_func::Vector{Function} = []
     _pvi_to_pressure_func::Vector{Function} = []
 
-    _ivr_fi_to_density::Matrix{ComplexF64} = Matrix{ComplexF64}(undef, 0, 0)
+    _ivr_fi_to_density::Matrix{ComplexF64} =
+        Matrix{ComplexF64}(undef, 0, 0)
     _ivr_fi_to_soundspeed::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, 0, 0)
     _isri_fi_to_impedance::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, 0, 0)
     _isrv_fi_to_velocity::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, 0, 0)
-    _vpi_fi_to_volvel::Matrix{ComplexF64} = Matrix{ComplexF64}(undef, 0, 0)
+    _vpi_fi_to_volvel::Matrix{ComplexF64} =
+        Matrix{ComplexF64}(undef, 0, 0)
     _pvi_fi_to_pressure::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, 0, 0)
 

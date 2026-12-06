@@ -10,7 +10,7 @@ import LinearAlgebra
 function _order_points(
     cni::Vector{Int},
     cni_to_xyz::Vector{GLMakie.Point3f},
-    dimension_to_eliminate::Int
+    normal_di::Int
 )
     function segments_intersect(
         p1::Tuple{Float32,Float32},
@@ -33,11 +33,11 @@ function _order_points(
         return ((d1 > 0) != (d2 > 0)) && ((d3 > 0) != (d4 > 0))
     end
 
-    dims = filter!(x -> x != dimension_to_eliminate, [1,2,3])
-    a = (cni_to_xyz[cni[1]][dims[1]], cni_to_xyz[cni[1]][dims[2]])
-    b = (cni_to_xyz[cni[2]][dims[1]], cni_to_xyz[cni[2]][dims[2]])
-    c = (cni_to_xyz[cni[3]][dims[1]], cni_to_xyz[cni[3]][dims[2]])
-    d = (cni_to_xyz[cni[4]][dims[1]], cni_to_xyz[cni[4]][dims[2]])
+    plane_dis = filter!(x -> x != normal_di, [1,2,3])
+    a = (cni_to_xyz[cni[1]][plane_dis[1]], cni_to_xyz[cni[1]][plane_dis[2]])
+    b = (cni_to_xyz[cni[2]][plane_dis[1]], cni_to_xyz[cni[2]][plane_dis[2]])
+    c = (cni_to_xyz[cni[3]][plane_dis[1]], cni_to_xyz[cni[3]][plane_dis[2]])
+    d = (cni_to_xyz[cni[4]][plane_dis[1]], cni_to_xyz[cni[4]][plane_dis[2]])
 
     if segments_intersect(a, c, b, d)
         return (cni[1], cni[2], cni[3], cni[4])
@@ -99,19 +99,19 @@ function plot_pressure_field(
         _throw_simulation_not_applicable()
     end
 
-    ni_to_xyz = HDF5.read(file["/inputs/mesh/nodes"])
-    ni_to_xyz = Float32.(ni_to_xyz)
+    di_ni_to_xyz = HDF5.read(file["/inputs/mesh/nodes"])
+    di_ni_to_xyz = Float32.(di_ni_to_xyz)
 
-    vei_to_ni = HDF5.read(file["/inputs/mesh/volume_elements"])
-    vei_to_ni = convert(Matrix{Int}, vei_to_ni)
-    vei_count::Int = size(vei_to_ni, 2)
+    eniv_vei_to_ni = HDF5.read(file["/inputs/mesh/volume_elements"])
+    eniv_vei_to_ni = convert(Matrix{Int}, eniv_vei_to_ni)
+    vei_count::Int = size(eniv_vei_to_ni, 2)
 
     if get_sim_type("element_order") == "quadratic"
         @warn(
             "`plot_pressure_field` is not accurate for second order elements."*
             " The graph shown does not account for the non-vertex nodes"
         )
-        vei_to_ni = vei_to_ni[1:4, :]
+        eniv_vei_to_ni = eniv_vei_to_ni[1:4, :]
     end
 
     fi_to_freq = HDF5.read(file["/inputs/simulated_frequencies"])
@@ -122,8 +122,8 @@ function plot_pressure_field(
     segments::Dict{Tuple{Int,Int}, Vector{Int}} = Dict() # ni tuple to vei vec
     for vei in 1:vei_count
         for (eniv_1, eniv_2) in [(1,2), (1,3), (1,4), (2,3), (2,4), (3,4)]
-            ni_1 = vei_to_ni[eniv_1, vei]
-            ni_2 = vei_to_ni[eniv_2, vei]
+            ni_1 = eniv_vei_to_ni[eniv_1, vei]
+            ni_2 = eniv_vei_to_ni[eniv_2, vei]
             if ni_1 > ni_2
                 ni_1, ni_2 = ni_2, ni_1
             end
@@ -136,9 +136,9 @@ function plot_pressure_field(
     end
 
     # bounding box
-    (x_min::Float32, x_max::Float32) = extrema(ni_to_xyz[1,:])
-    (y_min::Float32, y_max::Float32) = extrema(ni_to_xyz[2,:])
-    (z_min::Float32, z_max::Float32) = extrema(ni_to_xyz[3,:])
+    (x_min::Float32, x_max::Float32) = extrema(di_ni_to_xyz[1,:])
+    (y_min::Float32, y_max::Float32) = extrema(di_ni_to_xyz[2,:])
+    (z_min::Float32, z_max::Float32) = extrema(di_ni_to_xyz[3,:])
 
     # pressure range
     p_all = pressure_calc_func.(ComplexF32.(file["/results/pressure"][:,:]))
@@ -166,7 +166,7 @@ function plot_pressure_field(
     faces::Vector{Vector{GLMakie.GLTriangleFace}} = [[],[],[]]
     colors::Vector{Vector{Float32}} = [[],[],[]]
     fi::Int = 1
-    dim_names::Vector{String} = ["yz", "xz", "xy"]
+    di_to_name::Vector{String} = ["yz", "xz", "xy"]
     positions::Vector{Float32} = [
         (x_min + x_max)/2, (y_min + y_max)/2, (z_min + z_max)/2
     ]
@@ -174,26 +174,26 @@ function plot_pressure_field(
     mesh_objs::Vector{Any} = [nothing, nothing, nothing]
 
     # compute the sliced surface for a single plane
-    function compute_plane_cut(dim::Int, position::Float32)
-        empty!(cni_to_xyz[dim])
-        empty!(cni_to_weights[dim])
-        empty!(faces[dim])
+    function compute_plane_cut(di::Int, position::Float32)
+        empty!(cni_to_xyz[di])
+        empty!(cni_to_weights[di])
+        empty!(faces[di])
 
         cut_tets::Dict{Int, Vector{Int}} = Dict() # vei to cni vector
         for ((ni_1, ni_2), vei_vector) in segments
-            dist1::Float32 = ni_to_xyz[dim, ni_1] - position
-            dist2::Float32 = ni_to_xyz[dim, ni_2] - position
+            dist1::Float32 = di_ni_to_xyz[di, ni_1] - position
+            dist2::Float32 = di_ni_to_xyz[di, ni_2] - position
             if (dist1 >= 0f0 && dist2 < 0f0) || (dist1 < 0f0 && dist2 >= 0f0)
                 t::Float32 = dist1 / (dist1 - dist2)
                 w_1::Float32 = 1 - t
                 w_2::Float32 = t
-                push!(cni_to_weights[dim], (ni_1, w_1, ni_2, w_2))
+                push!(cni_to_weights[di], (ni_1, w_1, ni_2, w_2))
                 xyz_cut::GLMakie.Point3f = GLMakie.Point3f(
-                    ni_to_xyz[:,ni_1] .+
-                    t.*(ni_to_xyz[:,ni_2] .- ni_to_xyz[:,ni_1])
+                    di_ni_to_xyz[:,ni_1] .+
+                    t.*(di_ni_to_xyz[:,ni_2] .- di_ni_to_xyz[:,ni_1])
                 )
-                push!(cni_to_xyz[dim], xyz_cut)
-                cni = length(cni_to_xyz[dim])
+                push!(cni_to_xyz[di], xyz_cut)
+                cni = length(cni_to_xyz[di])
                 for vei in vei_vector
                     if !haskey(cut_tets, vei)
                         cut_tets[vei] = [cni]
@@ -203,35 +203,35 @@ function plot_pressure_field(
                 end
             end
         end
-        empty!(colors[dim])
-        colors[dim] = Vector{Float32}(undef, length(cni_to_xyz[dim]))
+        empty!(colors[di])
+        colors[di] = Vector{Float32}(undef, length(cni_to_xyz[di]))
 
         # loop over tets to create faces
         for (vei, cni_vector) in cut_tets
             if length(cni_vector) == 3
-                push!(faces[dim], GLMakie.GLTriangleFace(cni_vector...))
+                push!(faces[di], GLMakie.GLTriangleFace(cni_vector...))
             elseif length(cni_vector) == 4
                 function dist(cni1, cni2)
-                    dims = filter!(x -> x != dim, [1,2,3])
+                    plane_dis = filter!(x -> x != di, [1,2,3])
                     return LinearAlgebra.norm(
-                        cni_to_xyz[dim][cni1][dims] .-
-                        cni_to_xyz[dim][cni2][dims]
+                        cni_to_xyz[di][cni1][plane_dis] .-
+                        cni_to_xyz[di][cni2][plane_dis]
                     )
                 end
                 t = 1e-6
                 (a, b, c, d) = cni_vector
                 if (dist(a,b) < t)
-                    push!(faces[dim], GLMakie.GLTriangleFace(a, c, d))
+                    push!(faces[di], GLMakie.GLTriangleFace(a, c, d))
                 elseif (dist(a,c) < t) || (dist(b,c) < t)
-                    push!(faces[dim], GLMakie.GLTriangleFace(a, b, d))
+                    push!(faces[di], GLMakie.GLTriangleFace(a, b, d))
                 elseif (dist(a,d) < t) || (dist(b,d) < t) || (dist(c,d) < t)
-                    push!(faces[dim], GLMakie.GLTriangleFace(a, b, c))
+                    push!(faces[di], GLMakie.GLTriangleFace(a, b, c))
                 else
                     (cni_1, cni_2, cni_3, cni_4) =
-                        _order_points(cni_vector, cni_to_xyz[dim], dim)
-                    push!(faces[dim],
+                        _order_points(cni_vector, cni_to_xyz[di], di)
+                    push!(faces[di],
                         GLMakie.GLTriangleFace(cni_1, cni_3, cni_2))
-                    push!(faces[dim],
+                    push!(faces[di],
                         GLMakie.GLTriangleFace(cni_1, cni_3, cni_4))
                 end
             else
@@ -241,26 +241,26 @@ function plot_pressure_field(
     end
 
     # color computation for a given plane's weights at a given frequency index
-    function compute_colors(dim::Int, fi::Int)
+    function compute_colors(di::Int, fi::Int)
         pressure = file["/results/pressure"][:,fi]
-        for cni in eachindex(cni_to_weights[dim])
-            (ni_1, w_1, ni_2, w_2) = cni_to_weights[dim][cni]
-            colors[dim][cni] =
+        for cni in eachindex(cni_to_weights[di])
+            (ni_1, w_1, ni_2, w_2) = cni_to_weights[di][cni]
+            colors[di][cni] =
                 pressure_calc_func(
                     ComplexF32(pressure[ni_1]) * w_1 +
                     ComplexF32(pressure[ni_2]) * w_2
                 )
         end
-        return colors[dim]
+        return colors[di]
     end
 
     # find the boundary faces of the volume mesh
     face_count::Dict{NTuple{3,Int}, Int} = Dict()
     for vei in 1:vei_count
         for (eniv_1, eniv_2, eniv_3) in [(1,2,3), (1,2,4), (1,3,4), (2,3,4)]
-            ni_1 = vei_to_ni[eniv_1, vei]
-            ni_2 = vei_to_ni[eniv_2, vei]
-            ni_3 = vei_to_ni[eniv_3, vei]
+            ni_1 = eniv_vei_to_ni[eniv_1, vei]
+            ni_2 = eniv_vei_to_ni[eniv_2, vei]
+            ni_3 = eniv_vei_to_ni[eniv_3, vei]
             face_key = Tuple(sort([ni_1, ni_2, ni_3]))
             face_count[face_key] = get(face_count, face_key, 0) + 1
         end
@@ -287,8 +287,8 @@ function plot_pressure_field(
     for segment in sfc_segments_set
         ni1 = segment[1]
         ni2 = segment[2]
-        xyz1 = GLMakie.Point3f(ni_to_xyz[:, ni1])
-        xyz2 = GLMakie.Point3f(ni_to_xyz[:, ni2])
+        xyz1 = GLMakie.Point3f(di_ni_to_xyz[:, ni1])
+        xyz2 = GLMakie.Point3f(di_ni_to_xyz[:, ni2])
         sfc_segments[i] = xyz1
         i += 1
         sfc_segments[i] = xyz2
@@ -353,28 +353,28 @@ function plot_pressure_field(
         GLMakie.on(range_slider.interval) do interval
             color_range = interval
             colorbar.colorrange = color_range
-            for dim in (1,2,3)
-                if mesh_objs[dim] !== nothing
-                    mesh_objs[dim].colorrange = color_range
+            for di in (1,2,3)
+                if mesh_objs[di] !== nothing
+                    mesh_objs[di].colorrange = color_range
                 end
             end
         end
 
-        function update_plane(dim::Int)
-            if mesh_objs[dim] !== nothing
-                GLMakie.delete!(ax, mesh_objs[dim])
-                mesh_objs[dim] = nothing
+        function update_plane(di::Int)
+            if mesh_objs[di] !== nothing
+                GLMakie.delete!(ax, mesh_objs[di])
+                mesh_objs[di] = nothing
             end
-            if !visible_flags[dim]
+            if !visible_flags[di]
                 return
             end
 
-            compute_plane_cut(dim, positions[dim])
-            if !isempty(cni_to_xyz[dim])
-                compute_colors(dim, fi)
-                mesh_objs[dim] = GLMakie.mesh!(
-                    ax, cni_to_xyz[dim], faces[dim];
-                    color = colors[dim],
+            compute_plane_cut(di, positions[di])
+            if !isempty(cni_to_xyz[di])
+                compute_colors(di, fi)
+                mesh_objs[di] = GLMakie.mesh!(
+                    ax, cni_to_xyz[di], faces[di];
+                    color = colors[di],
                     colorrange = color_range,
                     shading = false,
                     colormap = colormap,
@@ -399,10 +399,10 @@ function plot_pressure_field(
         GLMakie.on(slider.value) do fi_input
             fi = fi_input
             label_slider.text = freq_slider_text(fi)
-            for dim in (1,2,3)
-                if mesh_objs[dim] !== nothing
-                    compute_colors(dim, fi)
-                    mesh_objs[dim].color = colors[dim]
+            for di in (1,2,3)
+                if mesh_objs[di] !== nothing
+                    compute_colors(di, fi)
+                    mesh_objs[di].color = colors[di]
                 end
             end
         end
@@ -411,24 +411,24 @@ function plot_pressure_field(
         limits = [(x_min, x_max), (y_min, y_max), (z_min, z_max)]
         controls_grid = fig[3, 1:2] = GLMakie.GridLayout()
         col = 1
-        for dim in (3, 2, 1)
-            GLMakie.Label(controls_grid[1, col], "$(dim_names[dim]):")
+        for di in (3, 2, 1)
+            GLMakie.Label(controls_grid[1, col], "$(di_to_name[di]):")
             col += 1
 
             # toggle
             toggle = GLMakie.Toggle(controls_grid[1, col], active = true)
             GLMakie.on(toggle.active) do active
-                visible_flags[dim] = active
-                update_plane(dim)
+                visible_flags[di] = active
+                update_plane(di)
             end
             col += 1
 
             # textbox
-            (l, u) = limits[dim]
+            (l, u) = limits[di]
             textbox = GLMakie.Textbox(
                 controls_grid[1, col],
                 placeholder = first(string(l), 4) * " | " * first(string(u), 4),
-                stored_string = first(string(positions[dim]), 5),
+                stored_string = first(string(positions[di]), 5),
                 validator = s -> begin
                     v = tryparse(Float32, s)
                     v !== nothing && l <= v <= u
@@ -438,8 +438,8 @@ function plot_pressure_field(
             GLMakie.on(textbox.displayed_string) do s
                 v = tryparse(Float32, s)
                 if v !== nothing
-                    positions[dim] = v
-                    update_plane(dim)
+                    positions[di] = v
+                    update_plane(di)
                 end
             end
             col += 1

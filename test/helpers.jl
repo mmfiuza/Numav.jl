@@ -7,7 +7,7 @@ import LinearAlgebra
 
 # input files
 const MESH_PATH = joinpath(@__DIR__, "test1.bdf")
-const PQV_PATH = joinpath(@__DIR__, "pqv.txt")
+const FDPQV_PATH = joinpath(@__DIR__, "fdpqv.txt")
 
 # Facts about test1.bdf (see test1.geo): a 5 m x 4 m x 3 m box (volume
 # region 1) with two 1 m cubes inside it (volume regions 2 and 3). Surface
@@ -69,17 +69,17 @@ node_at(s, xyz) = Numav._get_closest_node(s, xyz)
 # node indices of all surface elements of a surface region
 function nodes_of_surface_region(s, esr::Integer)
     seis = findall(==(esr), s._sei_to_esr)
-    return sort(unique(vec(s._sei_to_ni[:, seis])))
+    return sort(unique(vec(s._enis_sei_to_ni[:, seis])))
 end
 
 function tetrahedron_volume(s, vei::Integer)
-    xyz = s._ni_to_xyz[:, s._vei_to_ni[1:4, vei]]
+    xyz = s._di_ni_to_xyz[:, s._eniv_vei_to_ni[1:4, vei]]
     edges = xyz[:, 2:4] .- xyz[:, 1]
     return abs(LinearAlgebra.det(edges)) / 6
 end
 
 function triangle_area(s, sei::Integer)
-    xyz = s._ni_to_xyz[:, s._sei_to_ni[1:3, sei]]
+    xyz = s._di_ni_to_xyz[:, s._enis_sei_to_ni[1:3, sei]]
     return LinearAlgebra.norm(
         LinearAlgebra.cross(xyz[:, 2] - xyz[:, 1], xyz[:, 3] - xyz[:, 1])
     ) / 2

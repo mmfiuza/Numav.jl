@@ -30,11 +30,11 @@ for order in (Linear, Quadratic)
             @test HDF5.read_attribute(f, "units") == "Hz"
 
             nodes = file["inputs/mesh/nodes"]
-            @test read(nodes) == s._ni_to_xyz
+            @test read(nodes) == s._di_ni_to_xyz
             @test HDF5.read_attribute(nodes, "units") == "m"
 
             elements = file["inputs/mesh/volume_elements"]
-            @test read(elements) == s._vei_to_ni
+            @test read(elements) == s._eniv_vei_to_ni
             @test eltype(elements) == UInt64
             @test HDF5.read_attribute(elements, "node_index_base") == 1
 

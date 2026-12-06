@@ -24,15 +24,15 @@ template <ElementShape S, ElementOrder O>
 void SimulationFemHelmholtz<S,O>::_define_sparsity_pattern_using_mumps_solver()
 {
     // generate _a_row_idx and _a_col_idx
-    const uint64_t nzi_count = _ni_connections.size();
+    const uint64_t nzi_count = _nzi_to_ni_pair.size();
     _a_row_idx = fz::SafePtr<MUMPS_INT>(nzi_count);
     _a_col_idx = fz::SafePtr<MUMPS_INT>(nzi_count);
-    for (uint64_t nzi = 0UL; nzi != _ni_connections.size(); ++nzi) {
+    for (uint64_t nzi = 0UL; nzi != _nzi_to_ni_pair.size(); ++nzi) {
         _a_row_idx[nzi] = static_cast<MUMPS_INT>(
-            _ni_connections[nzi].first + 1UL
+            _nzi_to_ni_pair[nzi].first + 1UL
         );
         _a_col_idx[nzi] = static_cast<MUMPS_INT>(
-            _ni_connections[nzi].second + 1UL
+            _nzi_to_ni_pair[nzi].second + 1UL
         );
     }
 

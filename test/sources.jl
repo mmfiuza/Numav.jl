@@ -10,7 +10,7 @@
     add_sound_source!(s, coordinates = [0.0, 0.0, 0.0], volume_velocity = 1)
     @test s._is_any_source_defined
     add_sound_source!(s, coordinates = [5, 4, 3], volume_velocity = f -> f)
-    add_sound_source!(s, coordinates = 1:3, volume_velocity = PQV_PATH)
+    add_sound_source!(s, coordinates = 1:3, volume_velocity = FDPQV_PATH)
     @test s._vpi_count == 3
     # the source is applied to the closest node
     @test s._vpi_to_ni == [18, 23, node_at(s, [1, 2, 3])]
@@ -39,7 +39,7 @@ end
 @testset "surface sources" begin
     s = meshed_simulation()
     add_sound_source!(s, region = 1, particle_velocity = f -> f)
-    add_sound_source!(s, region = 2, particle_velocity = PQV_PATH)
+    add_sound_source!(s, region = 2, particle_velocity = FDPQV_PATH)
     add_sound_source!(s, region = 3, pressure = 1)
     add_sound_source!(s, region = [5, 6], pressure = f -> f)
     @test s._isrv_count == 2

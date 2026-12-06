@@ -14,7 +14,7 @@ To start the container (or open a shell in it, if it is already running) directl
 ```
 ./.devcontainer/start-container.sh <path-to-your-github-ssh-keys>
 ```
-`<path-to-your-github-ssh-keys>` is an optional argument. Its default value is `~/.ssh`. The keys are added to your SSH agent, which is shared with the container so that git over SSH works inside it. Your `~/.gitconfig` is copied into the container.
+`<path-to-your-github-ssh-keys>` is an optional argument. Its default value is `~/.ssh`. The script starts an SSH agent at `~/.cache/numav/ssh-agent/agent.sock` (if one is not already running there) and adds the keys to it. That directory is shared with the container, so git over SSH works inside it. Its path never changes, so the container keeps working after the host or WSL restarts. Your `~/.gitconfig` is copied into the container.
 
 ### Claude Code
 [Claude Code](https://claude.com/claude-code) is installed in the container. Run `claude` and log in once: the login and settings are stored in the `numav_claude-config` Docker volume, so they survive container rebuilds.
@@ -158,12 +158,62 @@ From now on, whenever you change the C++ code, repeat step 4 to rebuild and rein
 
 ## Conventions
 
+### Naming arrays
+An array is named after the index it takes and the value it holds, as `<from>_to_<to>`, using the acronyms of the [glossary](#glossary). For example, `vei_to_ivr[vei]` is the internal volume region of the volume element `vei`, and `fi_to_freq[fi]` is the frequency of the frequency index `fi`. The number of items of an index is `<index>_count` (`vei_count`, `fi_count`).
+
+**2-D arrays.** When an array takes two indices, both go in the name, as `<row>_<col>_to_<to>`. For example, `pvi_fi_to_pressure` holds the pressure of each pressure value index `pvi` at each frequency index `fi`, `di_ni_to_xyz` holds each coordinate of each node, and `eniv_vei_to_ni` holds each node of each volume element. The indices are listed in the order they are written in Julia, so the first one is the row:
+- In Julia, it is a `Matrix` indexed as `s._pvi_fi_to_pressure[pvi, fi]`. Julia matrices are column-major, so the row index is contiguous in memory.
+- It is passed to C++ with `vec`, as a flat array with the same layout. In C++, index it with the row term first, then the column term multiplied by the row count, in the same order as the name: `_pvi_fi_to_pressure[pvi + fi*_pvi_count]`.
+
+**Nested arrays in C++.** Inside `libnumav`, an array of arrays is indexed outer index first, as `a[outer][inner]`, so it is named `<outer>_to_<inner>_to_<to>`, in the same order. For example, the parameter `di_ni_to_xyz` is stored as `_ni_to_di_to_xyz`, an array of `std::array`, and read as `_ni_to_di_to_xyz[ni][di]`. The same holds for jagged arrays, such as `_ivr_to_mnzi_to_stif_fip[ivr][mnzi]`, and for arrays of maps, such as `isrv_to_ni_to_mnzi[isrv].at(ni)`.
+
+### Glossary
+Words and acronyms used in names. Acronyms ending in `i` are usually indices: integers that identify one item, counted from 1 in Julia and from 0 in C++.
+
+- `idx`: an index, when no specific acronym fits.
+- `fi` (frequency index): the index of one simulated frequency.
+- `di` (dimension index): index of x, y or z.
+- `fdpq` (frequency-dependent physical quantity): density, speed of sound, impedance, velocity, volume velocity, pressure or others. Given as a constant, a function or a table of frequency (see `docs/src/fdpq.md`).
+- `fdpqv` (frequency-dependent physical quantity value): the value of an `fdpq` at one frequency.
+- (external region): a number from a mesh file (`.bdf`) or from the API that puts an entity in a group, usually a material. External means that the number comes from an external source, such as a mesh file. It is not necessarily consecutive, since mesh formats have arbitrary conventions.
+    - `esr`: external surface region.
+    - `evr`: external volume region.
+- (internal region): Numav's own number for a region, hence internal. It is always consecutive from 0 (from 1 in Julia), which is convenient in C++.
+    - `ivr`: internal volume region.
+    - `isr`: internal surface region.
+        - `isri`: for known specific acoustic impedance.
+        - `isrv`: for known normal velocity.
+        - `isrp`: for known pressure.
+- `ni` (node index): index of a node of the mesh.
+- `vei` (volume element index): index of a volume element.
+- `sei` (surface element index): index of a surface element.
+    - `seii`: for known specific acoustic impedance.
+    - `seiv`: for known normal velocity.
+    - `seip`: for known pressure.
+- `eni` (elemental node index): the position of a node inside its element (local numbering).
+    - `enis`: for surface elements (3 or 6 nodes).
+    - `eniv`: for volume elements (4 or 10 nodes).
+- `vtx` (vertex): a corner node of an element. Quadratic elements also have non-vertex nodes, in the middle of each edge.
+- `nci` (node combination index): index of each pair of nodes of an element.
+- `gpi` (gauss point index): index of a point of a Gauss quadrature.
+- `cni` (cut node index): index of a point where a plane cuts an edge of the mesh.
+- `vpi` (velocity point index): index of a point source of volume velocity.
+- `ppi` (pressure point index): index of a point with a prescribed pressure.
+- `pvi` (pressure value index): index of a group of nodes that belong to the same pressure regions and points, so they get the same pressure value (the average of those sources).
+- `pni` (pressure node index): index of a node with a prescribed pressure. For a given pvi, each of the nodes of that pvi will have its corresponding pni.
+- `a`, `b` and `x`: terms of the system Ax=b.
+- `nzi` (non-zero index): index of each non-zero entries of a sparse matrix.
+- `fdp` (frequency dependent part): refers to a computed part that changes with frequency.
+- `fip` (frequency independent part): refers to a computed part that does not change with frequency.
+- `mnzi` (material non-zero index): index of each non-zero term that a given material adds to an entry of `a` or `b`. Each material contributes to only some specific terms of `a` or `b`. Thus, each material has its own `mnzi` numbering, indexing all these contributions.
+
 ### Line length
 Each line of code must not pass 80 characters. This applies to every source file of the project: Julia, C++, CMake, shell scripts, the Dockerfile and configuration files such as GitHub workflows. Break long lines inside parentheses, brackets or braces, or with the line continuation of the language (`\` in shell scripts and in the Dockerfile). Long URLs and checksums can be split into variables or continued on the next line.
 
 The only exceptions are:
 - third-party code, in `c++/third-party/`, which is kept as it was obtained;
 - lines that cannot be split, such as a long path inside a JSON string (for example, in `.vscode/c_cpp_properties.json`);
+- the `FROM` line of `.devcontainer/Dockerfile`, because the Dev Containers extension parses it on its own and fails on a `\` continuation;
 - Markdown files, where each paragraph is written in a single line, and raw HTML blocks in the documentation. Code examples in Markdown files should still follow the limit.
 
 To find the lines that pass the limit in a file, run:

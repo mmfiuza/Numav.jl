@@ -12,9 +12,9 @@
 
 namespace numav {
 
-// general get_stif_matrix_const_part declaration for all orders
+// general get_stif_matrix_fip declaration for all orders
 template<ElementShape S, ElementOrder O>
-Eigen::Matrix<Float,ENIV_COUNT<S,O>,ENIV_COUNT<S,O>> get_stif_matrix_const_part(
+Eigen::Matrix<Float,ENIV_COUNT<S,O>,ENIV_COUNT<S,O>> get_stif_matrix_fip(
     const Eigen::Matrix<Float,DIM,ENIV_COUNT<S,O>>
 );
 
@@ -23,7 +23,7 @@ Eigen::Matrix<
     Float,
     ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::LINEAR>,
     ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::LINEAR>
-> get_stif_matrix_const_part<ElementShape::TETRAHEDRON, ElementOrder::LINEAR>(
+> get_stif_matrix_fip<ElementShape::TETRAHEDRON, ElementOrder::LINEAR>(
     const Eigen::Matrix<
         Float,
         DIM,ENIV_COUNT<ElementShape::TETRAHEDRON, 
@@ -96,7 +96,7 @@ Eigen::Matrix<
     Float,
     ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::QUADRATIC>,
     ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::QUADRATIC>
-> get_stif_matrix_const_part<
+> get_stif_matrix_fip<
     ElementShape::TETRAHEDRON,
     ElementOrder::QUADRATIC
 >(

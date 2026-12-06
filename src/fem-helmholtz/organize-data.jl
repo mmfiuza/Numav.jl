@@ -1,50 +1,50 @@
 # Copyright (c) 2026 Matheus Machado Fiuza <matheusmachadofiuza@gmail.com>
 
 function _organize_velocity_region_data!(s::SimulationFemHelmholtz)
-    s._vsei_count = 0
+    s._seiv_count = 0
     for sei in 1:s._sei_count
         if haskey(s._esr_isrv_bimap, s._sei_to_esr[sei])
-            s._vsei_count += 1
+            s._seiv_count += 1
         end
     end
 
-    s._vsei_to_ni = Matrix{Int}(undef, _enis_count(s), s._vsei_count)
-    s._vsei_to_isrv = Vector{Int}(undef, s._vsei_count)
-    vsei = 0
+    s._enis_seiv_to_ni = Matrix{Int}(undef, _enis_count(s), s._seiv_count)
+    s._seiv_to_isrv = Vector{Int}(undef, s._seiv_count)
+    seiv = 0
     for sei in 1:s._sei_count
         if haskey(s._esr_isrv_bimap, s._sei_to_esr[sei])
-            vsei += 1
-            s._vsei_to_ni[:, vsei] = s._sei_to_ni[:, sei]
-            s._vsei_to_isrv[vsei] = s._esr_isrv_bimap[s._sei_to_esr[sei]]
+            seiv += 1
+            s._enis_seiv_to_ni[:, seiv] = s._enis_sei_to_ni[:, sei]
+            s._seiv_to_isrv[seiv] = s._esr_isrv_bimap[s._sei_to_esr[sei]]
         end
     end
     return nothing
 end
 
 function _organize_pressure_region_data!(s::SimulationFemHelmholtz)
-    s._psei_count = 0
+    s._seip_count = 0
     for sei in 1:s._sei_count
         if haskey(s._esr_isrp_bimap, s._sei_to_esr[sei])
-            s._psei_count += 1
+            s._seip_count += 1
         end
     end
 
-    s._psei_to_ni = Matrix{Int}(undef, _enis_count(s), s._psei_count)
-    s._psei_to_isrp = Vector{Int}(undef, s._psei_count)
-    psei = 0
+    s._enis_seip_to_ni = Matrix{Int}(undef, _enis_count(s), s._seip_count)
+    s._seip_to_isrp = Vector{Int}(undef, s._seip_count)
+    seip = 0
     for sei in 1:s._sei_count
         if haskey(s._esr_isrp_bimap, s._sei_to_esr[sei])
-            psei += 1
-            s._psei_to_ni[:, psei] = s._sei_to_ni[:, sei]
-            s._psei_to_isrp[psei] = s._esr_isrp_bimap[s._sei_to_esr[sei]]
+            seip += 1
+            s._enis_seip_to_ni[:, seip] = s._enis_sei_to_ni[:, sei]
+            s._seip_to_isrp[seip] = s._esr_isrp_bimap[s._sei_to_esr[sei]]
         end
     end
 
     # create vector of ni sets
     ni_sets::Vector{Set{Int}} = [Set{Int}() for _ in 1:s._isrp_count]
-    for psei in 1:s._psei_count
-        ni = s._psei_to_ni[:, psei]
-        isrp::Int = s._psei_to_isrp[psei]
+    for seip in 1:s._seip_count
+        ni = s._enis_seip_to_ni[:, seip]
+        isrp::Int = s._seip_to_isrp[seip]
         push!(ni_sets[isrp], ni...)
     end
     for ppi in 1:s._ppi_count
@@ -87,9 +87,9 @@ function _organize_pressure_region_data!(s::SimulationFemHelmholtz)
             end
         end
 
-        n_funcs = length(funcs)
+        func_count = length(funcs)
         s._pvi_to_pressure_func[pvi] = (freq) ->
-            sum(f(freq) for f in funcs) / n_funcs
+            sum(f(freq) for f in funcs) / func_count
 
         s._pvi_to_pni_count[pvi] = length(nis)
 
@@ -109,27 +109,27 @@ function _organize_volume_region_data!(s::SimulationFemHelmholtz)
 end
 
 function _organize_impedance_region_data!(s::SimulationFemHelmholtz)
-    s._isei_count = 0
+    s._seii_count = 0
     for sei in 1:s._sei_count
         if haskey(s._esr_isri_bimap, s._sei_to_esr[sei])
-            s._isei_count += 1
+            s._seii_count += 1
         end
     end
 
-    s._isei_to_ni = Matrix{Int}(undef, _enis_count(s), s._isei_count)
-    s._isei_to_isri = Vector{Int}(undef, s._isei_count)
-    isei = 0
+    s._enis_seii_to_ni = Matrix{Int}(undef, _enis_count(s), s._seii_count)
+    s._seii_to_isri = Vector{Int}(undef, s._seii_count)
+    seii = 0
     for sei in 1:s._sei_count
         if haskey(s._esr_isri_bimap, s._sei_to_esr[sei])
-            isei += 1
-            s._isei_to_ni[:, isei] = s._sei_to_ni[:, sei]
-            s._isei_to_isri[isei] = s._esr_isri_bimap[s._sei_to_esr[sei]]
+            seii += 1
+            s._enis_seii_to_ni[:, seii] = s._enis_sei_to_ni[:, sei]
+            s._seii_to_isri[seii] = s._esr_isri_bimap[s._sei_to_esr[sei]]
         end
     end
     return nothing
 end
 
-function _write_pq_matrices(s::SimulationFemHelmholtz)
+function _write_fdpq_matrices(s::SimulationFemHelmholtz)
     # _ivr_fi_to_density
     s._ivr_fi_to_density::Matrix{ComplexF64} =
         Matrix{ComplexF64}(undef, s._ivr_count, s._fi_count)

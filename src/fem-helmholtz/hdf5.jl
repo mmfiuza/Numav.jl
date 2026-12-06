@@ -69,7 +69,7 @@ function _write_simulation_inputs_to_hdf5_file(
     mesh_grp = HDF5.create_group(inputs_grp, "mesh")
 
     # nodes
-    nodes_data = Matrix{Float64}(s._ni_to_xyz)
+    nodes_data = Matrix{Float64}(s._di_ni_to_xyz)
     dataset_nodes = HDF5.create_dataset(
         mesh_grp, "nodes", Float64, size(nodes_data))
     write(dataset_nodes, nodes_data)
@@ -80,7 +80,7 @@ function _write_simulation_inputs_to_hdf5_file(
         Vector{UInt8}(codeunits("coordinates\0")))
 
     # volume_elements
-    elem_data = Matrix{UInt64}(s._vei_to_ni)
+    elem_data = Matrix{UInt64}(s._eniv_vei_to_ni)
     dataset_elem = HDF5.create_dataset(mesh_grp, "volume_elements",
         UInt64, size(elem_data))
     write(dataset_elem, elem_data)

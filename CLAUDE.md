@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Numav.jl is a Julia library for acoustic simulations (FEM, Helmholtz equation). The user-facing API is Julia; the number crunching is C++ called through CxxWrap. Read `contributing.md` for the full developer guide and `src/glossary.md` for the naming vocabulary — both are authoritative.
+Numav.jl is a Julia library for acoustic simulations (FEM, Helmholtz equation). The user-facing API is Julia; the number crunching is C++ called through CxxWrap. Read `contributing.md` for the full developer guide, including the naming glossary — it is authoritative.
 
 ## Architecture
 
@@ -15,7 +15,7 @@ Julia side layout: `src/Numav.jl` only `include`s files; generic pieces live in 
 
 ## Conventions
 
-- **Naming follows `src/glossary.md`.** Arrays are named `<from>_to_<to>` (e.g. `vei_to_ni`, `ivr_fi_to_density`), counts `<thing>_count`. Distinguish *external* regions (`er`/`esr`/`evr`, arbitrary numbers from mesh files) from *internal* regions (`ir`/`isr*`/`ivr`, always consecutive from 0). Mappings between them are `Bijection`s (`_esr_isri_bimap`, ...).
+- **Naming follows the glossary in `contributing.md`.** Arrays are named `<from>_to_<to>` (e.g. `vei_to_ivr`), 2-D arrays `<row>_<col>_to_<to>` in Julia index order (e.g. `pvi_fi_to_pressure` is `m[pvi, fi]` in Julia and `[pvi + fi*pvi_count]` in C++; `eniv_vei_to_ni`), C++ arrays of arrays `<outer>_to_<inner>_to_<to>` (`_vei_to_eniv_to_ni[vei][eniv]`), counts `<thing>_count`. See "Naming arrays" there. Distinguish *external* regions (`esr`/`evr`, arbitrary numbers from mesh files) from *internal* regions (`isr*`/`ivr`, always consecutive from 0). Mappings between them are `Bijection`s (`_esr_isri_bimap`, ...).
 - Internal Julia functions and struct fields start with `_`; public API functions are `export`ed at the top of the file that defines them. Mutating functions end with `!`.
 - **Docstrings are not written inline.** Each public function's docs live in `src/docs/<function_name>.md` and are attached by `ExternalDocstrings.@define_docstrings`. A new public function needs a matching `.md` there (and usually an entry in `docs/src/`).
 - Every source file starts with the copyright header line used by the existing files.

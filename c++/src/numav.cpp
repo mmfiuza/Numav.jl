@@ -11,19 +11,19 @@ void simulate_fem_helmholtz(
     const Float* const fi_to_freq,
     const uint64_t fi_count,
     // mesh nodes
-    const Float* const ni_to_xyz,
+    const Float* const di_ni_to_xyz,
     const uint64_t ni_count,
     // volume materials
-    const uint64_t* const vei_to_ni,
+    const uint64_t* const eniv_vei_to_ni,
     const uint64_t* const vei_to_ivr,
     const uint64_t vei_count,
     const Cmplx* const ivr_fi_to_density,
     const Cmplx* const ivr_fi_to_soundspeed,
     const uint64_t ivr_count,
     // surface materials
-    const uint64_t* const isei_to_ni,
-    const uint64_t* const isei_to_isri,
-    const uint64_t isei_count,
+    const uint64_t* const enis_seii_to_ni,
+    const uint64_t* const seii_to_isri,
+    const uint64_t seii_count,
     const Cmplx* const isri_fi_to_impedance,
     const uint64_t isri_count,
     // volume velocity
@@ -31,9 +31,9 @@ void simulate_fem_helmholtz(
     const Cmplx* const vpi_fi_to_volvel,
     const uint64_t vpi_count,
     // surface velocity
-    const uint64_t* const vsei_to_ni,
-    const uint64_t* const vsei_to_isrv,
-    const uint64_t vsei_count,
+    const uint64_t* const enis_seiv_to_ni,
+    const uint64_t* const seiv_to_isrv,
+    const uint64_t seiv_count,
     const Cmplx* const isrv_fi_to_velocity,
     const uint64_t isrv_count,
     // pressure
@@ -43,7 +43,7 @@ void simulate_fem_helmholtz(
     const Cmplx* const pvi_fi_to_pressure,
     const uint64_t pvi_count,
     // export
-    Cmplx* const ni_to_solution,
+    Cmplx* const x,
     // other
     void (*call_after_every_iteration)()
 ) {
@@ -56,16 +56,17 @@ void simulate_fem_helmholtz(
     s._fi_count = fi_count;
     
     // mesh nodes
-    s._ni_to_xyz = fz::SafePtr<const std::array<Float, DIM>>::make_view(
-        reinterpret_cast<const std::array<Float,DIM>*>(ni_to_xyz), DIM*ni_count
+    s._ni_to_di_to_xyz = fz::SafePtr<const std::array<Float, DIM>>::make_view(
+        reinterpret_cast<const std::array<Float,DIM>*>(di_ni_to_xyz),
+        DIM*ni_count
     );
     s._ni_count = ni_count;
 
     // volume materials
-    s._vei_to_ni =
+    s._vei_to_eniv_to_ni =
         fz::SafePtr<const std::array<uint64_t, ENIV_COUNT<S,O>>>::make_view(
             reinterpret_cast<const std::array<uint64_t, ENIV_COUNT<S,O>>*>(
-                vei_to_ni
+                eniv_vei_to_ni
             ),
             vei_count*ENIV_COUNT<S,O>
         );
@@ -82,17 +83,17 @@ void simulate_fem_helmholtz(
     s._ivr_count = ivr_count;
 
     // surface materials
-    s._isei_to_ni =
+    s._seii_to_enis_to_ni =
         fz::SafePtr<const std::array<uint64_t, ENIS_COUNT<S,O>>>::make_view(
             reinterpret_cast<const std::array<uint64_t, ENIS_COUNT<S,O>>*>(
-                isei_to_ni
+                enis_seii_to_ni
             ),
-            isei_count*ENIS_COUNT<S,O>
+            seii_count*ENIS_COUNT<S,O>
         );
-    s._isei_to_isri = fz::SafePtr<const uint64_t>::make_view(
-        isei_to_isri, isei_count
+    s._seii_to_isri = fz::SafePtr<const uint64_t>::make_view(
+        seii_to_isri, seii_count
     );
-    s._isei_count = isei_count;
+    s._seii_count = seii_count;
     s._isri_fi_to_impedance = fz::SafePtr<const Cmplx>::make_view(
         isri_fi_to_impedance, isri_count*fi_count
     );
@@ -108,17 +109,17 @@ void simulate_fem_helmholtz(
     s._vpi_count = vpi_count;
 
     // surface velocity
-    s._vsei_to_ni =
+    s._seiv_to_enis_to_ni =
         fz::SafePtr<const std::array<uint64_t, ENIS_COUNT<S,O>>>::make_view(
             reinterpret_cast<const std::array<uint64_t, ENIS_COUNT<S,O>>*>(
-                vsei_to_ni
+                enis_seiv_to_ni
             ),
-            vsei_count*ENIS_COUNT<S,O>
+            seiv_count*ENIS_COUNT<S,O>
         );
-    s._vsei_to_isrv = fz::SafePtr<const uint64_t>::make_view(
-        vsei_to_isrv, vsei_count
+    s._seiv_to_isrv = fz::SafePtr<const uint64_t>::make_view(
+        seiv_to_isrv, seiv_count
     );
-    s._vsei_count = vsei_count;
+    s._seiv_count = seiv_count;
     s._isrv_fi_to_velocity = fz::SafePtr<const Cmplx>::make_view(
         isrv_fi_to_velocity, isrv_count*fi_count
     );
@@ -138,12 +139,12 @@ void simulate_fem_helmholtz(
     s._pvi_count = pvi_count;
 
     // export
-    s._x = fz::SafePtr<Cmplx>::make_view(ni_to_solution, ni_count);
+    s._x = fz::SafePtr<Cmplx>::make_view(x, ni_count);
 
     s._call_after_every_iteration = call_after_every_iteration;
 
     // run
-    s._assemble_freq_independent_parts();
+    s._assemble_fips();
     s._solve_systems();
 }
 

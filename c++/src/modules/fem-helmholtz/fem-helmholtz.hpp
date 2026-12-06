@@ -64,12 +64,12 @@ public:
 
     void _allocate_a();
     void _allocate_b();
-    void _assemble_fi_part_for_point_velocity();
-    void _assemble_fi_part_for_sfc_velocity();
-    void _assemble_fi_part_for_sfc_impedance();
-    void _assemble_fi_part_for_vol_elements();
-    void _assemble_fi_part_for_pressure();
-    void _assemble_freq_independent_parts();
+    void _assemble_fip_for_point_velocity();
+    void _assemble_fip_for_sfc_velocity();
+    void _assemble_fip_for_sfc_impedance();
+    void _assemble_fip_for_vol_elements();
+    void _assemble_fip_for_pressure();
+    void _assemble_fips();
     void _solve_systems();
     void _clear_data_not_used_in_freq_iterations();
     #if NUMAV_SYSTEM_SOLVER == NUMAV_INTERNAL
@@ -90,39 +90,41 @@ public:
     
     fz::SafePtr<const Float> _fi_to_freq;
 
-    fz::SafePtr<const std::array<Float, DIM>> _ni_to_xyz;
+    fz::SafePtr<const std::array<Float, DIM>> _ni_to_di_to_xyz;
 
-    fz::SafePtr<const std::array<uint64_t, ENIV_COUNT<S,O>>> _vei_to_ni;
+    fz::SafePtr<const std::array<uint64_t, ENIV_COUNT<S,O>>> _vei_to_eniv_to_ni;
     fz::SafePtr<const uint64_t> _vei_to_ivr;
     fz::SafePtr<const Cmplx> _ivr_fi_to_density;
     fz::SafePtr<const Cmplx> _ivr_fi_to_soundspeed;
 
-    fz::SafePtr<const std::array<uint64_t, ENIS_COUNT<S,O>>> _isei_to_ni;
-    fz::SafePtr<const uint64_t> _isei_to_isri;
+    fz::SafePtr<const std::array<uint64_t, ENIS_COUNT<S,O>>>
+        _seii_to_enis_to_ni;
+    fz::SafePtr<const uint64_t> _seii_to_isri;
     fz::SafePtr<const Cmplx> _isri_fi_to_impedance;
 
     fz::SafePtr<const uint64_t> _vpi_to_ni;
     fz::SafePtr<const Cmplx> _vpi_fi_to_volvel;
 
-    fz::SafePtr<const std::array<uint64_t, ENIS_COUNT<S,O>>> _vsei_to_ni;
-    fz::SafePtr<const uint64_t> _vsei_to_isrv;
+    fz::SafePtr<const std::array<uint64_t, ENIS_COUNT<S,O>>>
+        _seiv_to_enis_to_ni;
+    fz::SafePtr<const uint64_t> _seiv_to_isrv;
     fz::SafePtr<const Cmplx> _isrv_fi_to_velocity;
     
     fz::SafePtr<const uint64_t> _pni_to_ni;
     fz::SafePtr<const uint64_t> _pvi_to_pni_count;
     fz::SafePtr<const Cmplx> _pvi_fi_to_pressure;
 
-    fz::SafePtr<std::pair<uint64_t, uint64_t>> _ni_connections;
-    fz::SafePtr<fz::SafePtr<Float>> _ivr_to_stif_fi_part;
-    fz::SafePtr<fz::SafePtr<Float>> _ivr_to_mass_fi_part;
-    fz::SafePtr<fz::SafePtr<Cmplx*>> _ivr_to_ptr_in_a;
-    fz::SafePtr<fz::SafePtr<Float>> _isri_to_damp_fi_part;
-    fz::SafePtr<fz::SafePtr<Cmplx*>> _isri_to_ptr_in_a;
+    fz::SafePtr<std::pair<uint64_t, uint64_t>> _nzi_to_ni_pair;
+    fz::SafePtr<fz::SafePtr<Float>> _ivr_to_mnzi_to_stif_fip;
+    fz::SafePtr<fz::SafePtr<Float>> _ivr_to_mnzi_to_mass_fip;
+    fz::SafePtr<fz::SafePtr<Cmplx*>> _ivr_to_mnzi_to_ptr_in_a;
+    fz::SafePtr<fz::SafePtr<Float>> _isri_to_mnzi_to_damp_fip;
+    fz::SafePtr<fz::SafePtr<Cmplx*>> _isri_to_mnzi_to_ptr_in_a;
     fz::SafePtr<Cmplx*> _vpi_to_ptr_in_b;
-    fz::SafePtr<fz::SafePtr<Float>> _isrv_to_forc_fi_part;
-    fz::SafePtr<fz::SafePtr<Cmplx*>> _isrv_to_ptr_in_b;
-    fz::SafePtr<fz::SafePtr<Cmplx*>> _pvi_to_ptr_in_a;
-    fz::SafePtr<fz::SafePtr<Cmplx*>> _pvi_to_ptr_in_b;
+    fz::SafePtr<fz::SafePtr<Float>> _isrv_to_mnzi_to_forc_fip;
+    fz::SafePtr<fz::SafePtr<Cmplx*>> _isrv_to_mnzi_to_ptr_in_b;
+    fz::SafePtr<fz::SafePtr<Cmplx*>> _pvi_to_mnzi_to_ptr_in_a;
+    fz::SafePtr<fz::SafePtr<Cmplx*>> _pvi_to_mnzi_to_ptr_in_b;
     fz::SafePtr<Cmplx> _a_vals;
     fz::SafePtr<uint64_t> _b_row_idx;
     fz::SafePtr<Cmplx> _b_vals;
@@ -131,12 +133,10 @@ public:
     uint64_t _fi_count;
     uint64_t _ni_count;
     uint64_t _vei_count;
-    uint64_t _isei_count;
-    uint64_t _vsei_count;
-    uint64_t _psei_count;
+    uint64_t _seii_count;
+    uint64_t _seiv_count;
     uint64_t _ivr_count;
     uint64_t _isri_count;
-    uint64_t _isrp_count;
     uint64_t _isrv_count;
     uint64_t _vpi_count;
     uint64_t _pni_count;

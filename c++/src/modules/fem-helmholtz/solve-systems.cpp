@@ -11,7 +11,7 @@ namespace numav {
 template<ElementShape S, ElementOrder O>
 void SimulationFemHelmholtz<S,O>::_clear_data_not_used_in_freq_iterations()
 {
-    _ni_connections.free();
+    _nzi_to_ni_pair.free();
 }
 
 template<ElementShape S, ElementOrder O>
@@ -39,59 +39,60 @@ void SimulationFemHelmholtz<S,O>::_solve_systems()
 
         // add point volume velocity to b vector
         for (uint64_t vpi = 0UL; vpi != _vpi_count; ++vpi) {
-            const Cmplx volvel = _vpi_fi_to_volvel[fi*_vpi_count + vpi];
+            const Cmplx volvel = _vpi_fi_to_volvel[vpi + fi*_vpi_count];
             *_vpi_to_ptr_in_b[vpi] += Cmplx(0_F, omega) * volvel;
         }
 
         // add surface velocity to b vector
         for (uint64_t isrv = 0UL; isrv != _isrv_count; ++isrv)
         {
-            const Cmplx velocity = _isrv_fi_to_velocity[fi*_isrv_count + isrv];
-            const Cmplx fd_part = Cmplx(0_F, omega) * velocity;
-            const uint64_t fipi_count = _isrv_to_ptr_in_b[isrv].size();
-            for (uint64_t fipi = 0UL; fipi != fipi_count; ++fipi) {
-                *_isrv_to_ptr_in_b[isrv][fipi] +=
-                    _isrv_to_forc_fi_part[isrv][fipi] * fd_part;
+            const Cmplx velocity = _isrv_fi_to_velocity[isrv + fi*_isrv_count];
+            const Cmplx fdp = Cmplx(0_F, omega) * velocity;
+            const uint64_t mnzi_count = _isrv_to_mnzi_to_ptr_in_b[isrv].size();
+            for (uint64_t mnzi = 0UL; mnzi != mnzi_count; ++mnzi) {
+                *_isrv_to_mnzi_to_ptr_in_b[isrv][mnzi] +=
+                    _isrv_to_mnzi_to_forc_fip[isrv][mnzi] * fdp;
             }
         }
 
         // add damping matrix to a
         for (uint64_t isri = 0UL; isri != _isri_count; ++isri)
         {
-            const Cmplx impedance = _isri_fi_to_impedance[fi*_isri_count+isri];
-            const Cmplx damp_fd_part = Cmplx(0_F, omega) / impedance;
-            const uint64_t fipi_count = _isri_to_ptr_in_a[isri].size();
-            for (uint64_t fipi = 0UL; fipi != fipi_count; ++fipi) {
-                *_isri_to_ptr_in_a[isri][fipi] +=
-                    _isri_to_damp_fi_part[isri][fipi] * damp_fd_part;
+            const Cmplx impedance =
+                _isri_fi_to_impedance[isri + fi*_isri_count];
+            const Cmplx damp_fdp = Cmplx(0_F, omega) / impedance;
+            const uint64_t mnzi_count = _isri_to_mnzi_to_ptr_in_a[isri].size();
+            for (uint64_t mnzi = 0UL; mnzi != mnzi_count; ++mnzi) {
+                *_isri_to_mnzi_to_ptr_in_a[isri][mnzi] +=
+                    _isri_to_mnzi_to_damp_fip[isri][mnzi] * damp_fdp;
             }
         }
 
         // add stiffness and mass matrix to a
         for (uint64_t ivr = 0UL; ivr != _ivr_count; ++ivr)
         {
-            const Cmplx density = _ivr_fi_to_density[fi*_ivr_count + ivr];
-            const Cmplx soundspeed = _ivr_fi_to_soundspeed[fi*_ivr_count+ivr];
-            const Cmplx stif_fd_part = Cmplx(1_F, 0_F) / density;
-            const Cmplx mass_fd_part =
+            const Cmplx density = _ivr_fi_to_density[ivr + fi*_ivr_count];
+            const Cmplx soundspeed = _ivr_fi_to_soundspeed[ivr + fi*_ivr_count];
+            const Cmplx stif_fdp = Cmplx(1_F, 0_F) / density;
+            const Cmplx mass_fdp =
                 omega_squared / (density * soundspeed * soundspeed);
             
-            const uint64_t fipi_count = _ivr_to_ptr_in_a[ivr].size();
-            for (uint64_t fipi = 0UL; fipi != fipi_count; ++fipi) {
-                *_ivr_to_ptr_in_a[ivr][fipi] +=
-                    _ivr_to_stif_fi_part[ivr][fipi] * stif_fd_part +
-                    _ivr_to_mass_fi_part[ivr][fipi] * mass_fd_part;
+            const uint64_t mnzi_count = _ivr_to_mnzi_to_ptr_in_a[ivr].size();
+            for (uint64_t mnzi = 0UL; mnzi != mnzi_count; ++mnzi) {
+                *_ivr_to_mnzi_to_ptr_in_a[ivr][mnzi] +=
+                    _ivr_to_mnzi_to_stif_fip[ivr][mnzi] * stif_fdp +
+                    _ivr_to_mnzi_to_mass_fip[ivr][mnzi] * mass_fdp;
             }
         }
 
         // add pressure to a and b
         for (uint64_t pvi = 0UL; pvi != _pvi_count; ++pvi)
         {
-            const Cmplx pressure = _pvi_fi_to_pressure[fi*_pvi_count + pvi];
-            const uint64_t fipi_count = _pvi_to_pni_count[pvi];
-            for (uint64_t fipi = 0UL; fipi != fipi_count; ++fipi) {
-                *_pvi_to_ptr_in_a[pvi][fipi] += PENALTY_METHOD_CONSTANT;
-                *_pvi_to_ptr_in_b[pvi][fipi] +=
+            const Cmplx pressure = _pvi_fi_to_pressure[pvi + fi*_pvi_count];
+            const uint64_t mnzi_count = _pvi_to_pni_count[pvi];
+            for (uint64_t mnzi = 0UL; mnzi != mnzi_count; ++mnzi) {
+                *_pvi_to_mnzi_to_ptr_in_a[pvi][mnzi] += PENALTY_METHOD_CONSTANT;
+                *_pvi_to_mnzi_to_ptr_in_b[pvi][mnzi] +=
                     PENALTY_METHOD_CONSTANT * pressure;
             }
         }

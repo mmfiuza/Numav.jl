@@ -66,40 +66,41 @@ void SimulationFemHelmholtz<S,O>::_allocate_a()
         constexpr std::array<
             std::array<uint64_t, 2UL>,
             PERMUTATION_REP_SIZE<ENIV_COUNT<S,O>, 2UL>
-        > ENI_PAIRS = PERMUTATION_REP<ENIV_COUNT<S,O>>;
+        > NCI_TO_ENI_PAIR = PERMUTATION_REP<ENIV_COUNT<S,O>>;
     #else
         constexpr std::array<
             std::array<uint64_t, 2UL>,
             COMBINATION_REP_SIZE<ENIV_COUNT<S,O>, 2UL>
-        > ENI_PAIRS = COMBINATION_REP<ENIV_COUNT<S,O>>;
+        > NCI_TO_ENI_PAIR = COMBINATION_REP<ENIV_COUNT<S,O>>;
     #endif
     std::unordered_set<std::pair<uint64_t,uint64_t>> existing_pairs;
     for (uint64_t vei = 0UL; vei != _vei_count; ++vei) {
-        for (const auto& eniv : ENI_PAIRS) {
+        for (const auto& eni_pair : NCI_TO_ENI_PAIR) {
             #if NUMAV_SYSTEM_SOLVER == NUMAV_INTERNAL
-                if (eniv[0UL] == eniv[1UL]) { continue; }
+                if (eni_pair[0UL] == eni_pair[1UL]) { continue; }
             #endif
             existing_pairs.insert(
                 make_ordered_rowcol_pair(
-                    _vei_to_ni[vei][eniv[0UL]], _vei_to_ni[vei][eniv[1UL]]
+                    _vei_to_eniv_to_ni[vei][eni_pair[0UL]],
+                    _vei_to_eniv_to_ni[vei][eni_pair[1UL]]
                 )
             );
         }
     }
-    _ni_connections = fz::SafePtr<std::pair<uint64_t,uint64_t>>(
+    _nzi_to_ni_pair = fz::SafePtr<std::pair<uint64_t,uint64_t>>(
         existing_pairs.size()
     );
     std::copy(
         existing_pairs.begin(),
         existing_pairs.end(),
-        _ni_connections.begin()
+        _nzi_to_ni_pair.begin()
     );
     std::sort(
-        _ni_connections.begin(),
-        _ni_connections.end(),
+        _nzi_to_ni_pair.begin(),
+        _nzi_to_ni_pair.end(),
         compare_pair<uint64_t>
     );
-    _a_vals = fz::SafePtr<Cmplx>(_ni_connections.size());
+    _a_vals = fz::SafePtr<Cmplx>(_nzi_to_ni_pair.size());
     #if NUMAV_SYSTEM_SOLVER == NUMAV_INTERNAL
         _a_diag = fz::SafePtr<Cmplx>(_ni_count);
     #endif
@@ -109,9 +110,9 @@ template <ElementShape S, ElementOrder O>
 void SimulationFemHelmholtz<S,O>::_allocate_b()
 {
     std::unordered_set<uint64_t> existing_source_nodes;
-    for (uint64_t vsei = 0UL; vsei != _vsei_count; ++vsei) {
+    for (uint64_t seiv = 0UL; seiv != _seiv_count; ++seiv) {
         for (uint64_t enis = 0UL; enis != ENIS_COUNT<S,O>; ++enis) {
-            const uint64_t ni = _vsei_to_ni[vsei][enis];
+            const uint64_t ni = _seiv_to_enis_to_ni[seiv][enis];
             existing_source_nodes.insert(ni);
         }
     }
@@ -132,71 +133,72 @@ void SimulationFemHelmholtz<S,O>::_allocate_b()
 }
 
 template<ElementShape S, ElementOrder O>
-void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_vol_elements()
+void SimulationFemHelmholtz<S,O>::_assemble_fip_for_vol_elements()
 {
     #if NUMAV_SYSTEM_SOLVER == NUMAV_EIGEN
         constexpr std::array<
             std::array<uint64_t, 2UL>,
             PERMUTATION_REP_SIZE<ENIV_COUNT<S,O>, 2UL>
-        > ENI_PAIRS = PERMUTATION_REP<ENIV_COUNT<S,O>>;
+        > NCI_TO_ENI_PAIR = PERMUTATION_REP<ENIV_COUNT<S,O>>;
     #else
         constexpr std::array<
             std::array<uint64_t, 2UL>,
             COMBINATION_REP_SIZE<ENIV_COUNT<S,O>, 2UL>
-        > ENI_PAIRS = COMBINATION_REP<ENIV_COUNT<S,O>>;
+        > NCI_TO_ENI_PAIR = COMBINATION_REP<ENIV_COUNT<S,O>>;
     #endif
 
-    // count the fipi for each ivr
+    // count the mnzi for each ivr
     fz::SafePtr<std::unordered_map<
         std::pair<uint64_t,uint64_t>, uint64_t
-    >> ivr_to_map_to_fipi(_ivr_count);
+    >> ivr_to_ni_pair_to_mnzi(_ivr_count);
     for (uint64_t vei = 0UL; vei != _vei_count; ++vei)
     {
         const uint64_t ivr = _vei_to_ivr[vei];
-        for (const auto& eni : ENI_PAIRS) {
+        for (const auto& eni_pair : NCI_TO_ENI_PAIR) {
             const std::pair<uint64_t,uint64_t> pair = make_ordered_rowcol_pair(
-                _vei_to_ni[vei][eni[0UL]], _vei_to_ni[vei][eni[1UL]]
+                _vei_to_eniv_to_ni[vei][eni_pair[0UL]],
+                _vei_to_eniv_to_ni[vei][eni_pair[1UL]]
             );
-            if (!(ivr_to_map_to_fipi[ivr].count(pair) > 0)) {
-                const uint64_t fipi = ivr_to_map_to_fipi[ivr].size();
-                ivr_to_map_to_fipi[ivr].insert({pair, fipi});
+            if (!(ivr_to_ni_pair_to_mnzi[ivr].count(pair) > 0)) {
+                const uint64_t mnzi = ivr_to_ni_pair_to_mnzi[ivr].size();
+                ivr_to_ni_pair_to_mnzi[ivr].insert({pair, mnzi});
             }
         }
     }
 
     // allocate memory in the safe pointers
-    _ivr_to_stif_fi_part = fz::SafePtr<fz::SafePtr<Float>>(_ivr_count);
-    _ivr_to_mass_fi_part = fz::SafePtr<fz::SafePtr<Float>>(_ivr_count);
-    _ivr_to_ptr_in_a = fz::SafePtr<fz::SafePtr<Cmplx*>>(_ivr_count);
+    _ivr_to_mnzi_to_stif_fip = fz::SafePtr<fz::SafePtr<Float>>(_ivr_count);
+    _ivr_to_mnzi_to_mass_fip = fz::SafePtr<fz::SafePtr<Float>>(_ivr_count);
+    _ivr_to_mnzi_to_ptr_in_a = fz::SafePtr<fz::SafePtr<Cmplx*>>(_ivr_count);
     for (uint64_t ivr = 0UL; ivr != _ivr_count; ++ivr)
     {
-        const uint64_t size = ivr_to_map_to_fipi[ivr].size();
-        _ivr_to_stif_fi_part[ivr] = fz::SafePtr<Float>(size);
-        _ivr_to_stif_fi_part[ivr].fill(0_F);
-        _ivr_to_mass_fi_part[ivr] = fz::SafePtr<Float>(size);
-        _ivr_to_mass_fi_part[ivr].fill(0_F);
-        _ivr_to_ptr_in_a[ivr] = fz::SafePtr<Cmplx*>(size);
+        const uint64_t size = ivr_to_ni_pair_to_mnzi[ivr].size();
+        _ivr_to_mnzi_to_stif_fip[ivr] = fz::SafePtr<Float>(size);
+        _ivr_to_mnzi_to_stif_fip[ivr].fill(0_F);
+        _ivr_to_mnzi_to_mass_fip[ivr] = fz::SafePtr<Float>(size);
+        _ivr_to_mnzi_to_mass_fip[ivr].fill(0_F);
+        _ivr_to_mnzi_to_ptr_in_a[ivr] = fz::SafePtr<Cmplx*>(size);
     }
 
     // assemble elemental stiffness and mass matrices
-    std::array<uint64_t, ENI_PAIRS.size()> fipi_vol;
+    std::array<uint64_t, NCI_TO_ENI_PAIR.size()> mnzi_vol;
     for (uint64_t vei = 0UL; vei != _vei_count; ++vei)
     {
         const uint64_t ivr = _vei_to_ivr[vei];
         
-        // Create _ivr_to_ptr_in_a
-        for (uint64_t nci = 0UL; nci != ENI_PAIRS.size(); ++nci)
+        // Create _ivr_to_mnzi_to_ptr_in_a
+        for (uint64_t nci = 0UL; nci != NCI_TO_ENI_PAIR.size(); ++nci)
         {
             const std::pair<uint64_t,uint64_t> pair = make_ordered_rowcol_pair(
-                _vei_to_ni[vei][ENI_PAIRS[nci][0UL]],
-                _vei_to_ni[vei][ENI_PAIRS[nci][1UL]]
+                _vei_to_eniv_to_ni[vei][NCI_TO_ENI_PAIR[nci][0UL]],
+                _vei_to_eniv_to_ni[vei][NCI_TO_ENI_PAIR[nci][1UL]]
             );
-            fipi_vol[nci] = ivr_to_map_to_fipi[ivr].at(pair);
+            mnzi_vol[nci] = ivr_to_ni_pair_to_mnzi[ivr].at(pair);
 
             #if NUMAV_SYSTEM_SOLVER == NUMAV_INTERNAL
                 if(pair.first == pair.second) {
                     const uint64_t ni = pair.first;
-                    _ivr_to_ptr_in_a[ivr][fipi_vol[nci]] =
+                    _ivr_to_mnzi_to_ptr_in_a[ivr][mnzi_vol[nci]] =
                         _a_diag.data() + ni;
                     continue;
                 }
@@ -204,21 +206,22 @@ void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_vol_elements()
 
             const std::pair<uint64_t,uint64_t>* const pair_ptr =
             std::lower_bound(
-                _ni_connections.begin(),
-                _ni_connections.end(),
+                _nzi_to_ni_pair.begin(),
+                _nzi_to_ni_pair.end(),
                 pair,
                 compare_pair<uint64_t>
             );
-            const uint64_t ptrdiff = pair_ptr - _ni_connections.begin();
-            _ivr_to_ptr_in_a[ivr][fipi_vol[nci]] = _a_vals.begin() + ptrdiff;
+            const uint64_t ptrdiff = pair_ptr - _nzi_to_ni_pair.begin();
+            _ivr_to_mnzi_to_ptr_in_a[ivr][mnzi_vol[nci]] =
+                _a_vals.begin() + ptrdiff;
         }
         
         // coordinates matrix
         Eigen::Matrix<Float,DIM,ENIV_COUNT<S,O>> coords_matrix;
         for (uint64_t eni = 0UL; eni != ENIV_COUNT<S,O>; ++eni) {
-            const uint64_t ni = _vei_to_ni[vei][eni];
+            const uint64_t ni = _vei_to_eniv_to_ni[vei][eni];
             for (uint64_t di = 0UL; di != DIM; ++di) {
-                coords_matrix(di,eni) = _ni_to_xyz[ni][di];
+                coords_matrix(di,eni) = _ni_to_di_to_xyz[ni][di];
             }
         }
         #if \
@@ -261,20 +264,26 @@ void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_vol_elements()
                 auto& bbt_detj_w = bbt;
                 bbt_detj_w = bbt*detj*GAUSS_WEIGHTS_VOL<S,NGP_STIF<S,O>>[gpi];
 
-                for (uint64_t nci = 0UL; nci != ENI_PAIRS.size(); ++nci) {
-                    _ivr_to_stif_fi_part[ivr][fipi_vol[nci]] +=
-                        bbt_detj_w(ENI_PAIRS[nci][0UL], ENI_PAIRS[nci][1UL]);
+                for (uint64_t nci = 0UL; nci != NCI_TO_ENI_PAIR.size(); ++nci) {
+                    _ivr_to_mnzi_to_stif_fip[ivr][mnzi_vol[nci]] +=
+                        bbt_detj_w(
+                            NCI_TO_ENI_PAIR[nci][0UL],
+                            NCI_TO_ENI_PAIR[nci][1UL]
+                        );
                 }
             }
         #elif NUMAV_STIF_INTEGRATION_METHOD == NUMAV_ANALYTIC
             Eigen::Matrix<Float, ENIV_COUNT<S,O>, ENIV_COUNT<S,O>>
-                stif_fi_part = get_stif_matrix_const_part<S,O>(coords_matrix);
+                stif_fip = get_stif_matrix_fip<S,O>(coords_matrix);
 
-            stif_fi_part /= tet_volume;
+            stif_fip /= tet_volume;
 
-            for (uint64_t nci = 0UL; nci != ENI_PAIRS.size(); ++nci) {
-                _ivr_to_stif_fi_part[ivr][fipi_vol[nci]] +=
-                    stif_fi_part(ENI_PAIRS[nci][0UL], ENI_PAIRS[nci][1UL]);
+            for (uint64_t nci = 0UL; nci != NCI_TO_ENI_PAIR.size(); ++nci) {
+                _ivr_to_mnzi_to_stif_fip[ivr][mnzi_vol[nci]] +=
+                    stif_fip(
+                        NCI_TO_ENI_PAIR[nci][0UL],
+                        NCI_TO_ENI_PAIR[nci][1UL]
+                    );
             }
         #endif
 
@@ -309,24 +318,30 @@ void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_vol_elements()
                 auto& nnt_detj_w = nnt; 
                 nnt_detj_w = nnt*detj*GAUSS_WEIGHTS_VOL<S,NGP_MASS<S,O>>[gpi];
                 
-                for (uint64_t nci = 0UL; nci != ENI_PAIRS.size(); ++nci) {
-                    _ivr_to_mass_fi_part[ivr][fipi_vol[nci]] -=
-                        nnt_detj_w(ENI_PAIRS[nci][0UL], ENI_PAIRS[nci][1UL]);
+                for (uint64_t nci = 0UL; nci != NCI_TO_ENI_PAIR.size(); ++nci) {
+                    _ivr_to_mnzi_to_mass_fip[ivr][mnzi_vol[nci]] -=
+                        nnt_detj_w(
+                            NCI_TO_ENI_PAIR[nci][0UL],
+                            NCI_TO_ENI_PAIR[nci][1UL]
+                        );
                 }
             }
         #elif NUMAV_MASS_INTEGRATION_METHOD == NUMAV_ANALYTIC
-            Eigen::Matrix<Float,ENIV_COUNT<S,O>,ENIV_COUNT<S,O>> mass_fi_part =
+            Eigen::Matrix<Float,ENIV_COUNT<S,O>,ENIV_COUNT<S,O>> mass_fip =
                 MASS_MATRIX_CONST_PART<S,O>;
             
-            mass_fi_part *= tet_volume;
+            mass_fip *= tet_volume;
             
-            for (uint64_t nci = 0UL; nci != ENI_PAIRS.size(); ++nci) {
-                _ivr_to_mass_fi_part[ivr][fipi_vol[nci]] -=
-                    mass_fi_part(ENI_PAIRS[nci][0UL], ENI_PAIRS[nci][1UL]);
+            for (uint64_t nci = 0UL; nci != NCI_TO_ENI_PAIR.size(); ++nci) {
+                _ivr_to_mnzi_to_mass_fip[ivr][mnzi_vol[nci]] -=
+                    mass_fip(
+                        NCI_TO_ENI_PAIR[nci][0UL],
+                        NCI_TO_ENI_PAIR[nci][1UL]
+                    );
             }
         #endif
     }
-    ivr_to_map_to_fipi.free();
+    ivr_to_ni_pair_to_mnzi.free();
 }
 
 template<ElementShape S, ElementOrder O>
@@ -358,68 +373,69 @@ std::array<std::array<Float,2UL>,ENIS_COUNT<S,O>> project_triangle_to_2d(
 }
 
 template<ElementShape S, ElementOrder O>
-void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_sfc_impedance()
+void SimulationFemHelmholtz<S,O>::_assemble_fip_for_sfc_impedance()
 {
     #if NUMAV_SYSTEM_SOLVER == NUMAV_EIGEN
         constexpr std::array<
             std::array<uint64_t, 2UL>,
             PERMUTATION_REP_SIZE<ENIS_COUNT<S,O>, 2UL>
-        > ENI_PAIRS = PERMUTATION_REP<ENIS_COUNT<S,O>>;
+        > NCI_TO_ENI_PAIR = PERMUTATION_REP<ENIS_COUNT<S,O>>;
     #else
         constexpr std::array<
             std::array<uint64_t, 2UL>,
             COMBINATION_REP_SIZE<ENIS_COUNT<S,O>, 2UL>
-        > ENI_PAIRS = COMBINATION_REP<ENIS_COUNT<S,O>>;
+        > NCI_TO_ENI_PAIR = COMBINATION_REP<ENIS_COUNT<S,O>>;
     #endif
 
-    // count the fipi for each isri
+    // count the mnzi for each isri
     fz::SafePtr<std::unordered_map<
         std::pair<uint64_t,uint64_t>, uint64_t
-    >> isri_to_map_to_fipi(_isri_count);
-    for (uint64_t isei = 0UL; isei != _isei_count; ++isei)
+    >> isri_to_ni_pair_to_mnzi(_isri_count);
+    for (uint64_t seii = 0UL; seii != _seii_count; ++seii)
     {
-        const uint64_t isri = _isei_to_isri[isei];
-        for (const auto& eni : ENI_PAIRS) {
+        const uint64_t isri = _seii_to_isri[seii];
+        for (const auto& eni_pair : NCI_TO_ENI_PAIR) {
             const std::pair<uint64_t,uint64_t> pair = make_ordered_rowcol_pair(
-                _isei_to_ni[isei][eni[0UL]], _isei_to_ni[isei][eni[1UL]]
+                _seii_to_enis_to_ni[seii][eni_pair[0UL]],
+                _seii_to_enis_to_ni[seii][eni_pair[1UL]]
             );
-            if (!(isri_to_map_to_fipi[isri].count(pair) > 0)) {
-                const uint64_t fipi = isri_to_map_to_fipi[isri].size();
-                isri_to_map_to_fipi[isri].insert({pair, fipi});
+            if (!(isri_to_ni_pair_to_mnzi[isri].count(pair) > 0)) {
+                const uint64_t mnzi = isri_to_ni_pair_to_mnzi[isri].size();
+                isri_to_ni_pair_to_mnzi[isri].insert({pair, mnzi});
             }
         }
     }
 
     // allocate memory in the safe pointers
-    _isri_to_damp_fi_part = fz::SafePtr<fz::SafePtr<Float>>(_isri_count);
-    _isri_to_ptr_in_a = fz::SafePtr<fz::SafePtr<Cmplx*>>(_isri_count);
+    _isri_to_mnzi_to_damp_fip = fz::SafePtr<fz::SafePtr<Float>>(_isri_count);
+    _isri_to_mnzi_to_ptr_in_a = fz::SafePtr<fz::SafePtr<Cmplx*>>(_isri_count);
     for (uint64_t isri = 0UL; isri != _isri_count; ++isri)
     {
-        const uint64_t size = isri_to_map_to_fipi[isri].size();
-        _isri_to_damp_fi_part[isri] = fz::SafePtr<Float>(size);
-        _isri_to_damp_fi_part[isri].fill(0_F);
-        _isri_to_ptr_in_a[isri] = fz::SafePtr<Cmplx*>(size);
+        const uint64_t size = isri_to_ni_pair_to_mnzi[isri].size();
+        _isri_to_mnzi_to_damp_fip[isri] = fz::SafePtr<Float>(size);
+        _isri_to_mnzi_to_damp_fip[isri].fill(0_F);
+        _isri_to_mnzi_to_ptr_in_a[isri] = fz::SafePtr<Cmplx*>(size);
     }
 
     // assemble the elemental damping matrices
-    std::array<uint64_t, ENI_PAIRS.size()> fipi_damp;
-    for (uint64_t isei = 0UL; isei != _isei_count; ++isei)
+    std::array<uint64_t, NCI_TO_ENI_PAIR.size()> mnzi_damp;
+    for (uint64_t seii = 0UL; seii != _seii_count; ++seii)
     {
-        const uint64_t isri = _isei_to_isri[isei];
+        const uint64_t isri = _seii_to_isri[seii];
         
-        // Create _isri_to_ptr_in_a
-        for (uint64_t nci = 0UL; nci != ENI_PAIRS.size(); ++nci)
+        // Create _isri_to_mnzi_to_ptr_in_a
+        for (uint64_t nci = 0UL; nci != NCI_TO_ENI_PAIR.size(); ++nci)
         {
             const std::pair<uint64_t,uint64_t> pair = make_ordered_rowcol_pair(
-                _isei_to_ni[isei][ENI_PAIRS[nci][0UL]],
-                _isei_to_ni[isei][ENI_PAIRS[nci][1UL]]
+                _seii_to_enis_to_ni[seii][NCI_TO_ENI_PAIR[nci][0UL]],
+                _seii_to_enis_to_ni[seii][NCI_TO_ENI_PAIR[nci][1UL]]
             );
-            fipi_damp[nci] = isri_to_map_to_fipi[isri].at(pair);
+            mnzi_damp[nci] = isri_to_ni_pair_to_mnzi[isri].at(pair);
             
             #if NUMAV_SYSTEM_SOLVER == NUMAV_INTERNAL
                 if(pair.first == pair.second) {
                     const uint64_t ni = pair.first;
-                    _isri_to_ptr_in_a[isri][fipi_damp[nci]] =
+                    _isri_to_mnzi_to_ptr_in_a[isri][mnzi_damp[nci]] =
                         _a_diag.data() + ni;
                     continue;
                 }
@@ -427,13 +443,13 @@ void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_sfc_impedance()
 
             const std::pair<uint64_t,uint64_t>* const pair_ptr =
             std::lower_bound(
-                _ni_connections.begin(),
-                _ni_connections.end(),
+                _nzi_to_ni_pair.begin(),
+                _nzi_to_ni_pair.end(),
                 pair,
                 compare_pair<uint64_t>
             );
-            const uint64_t ptrdiff = pair_ptr - _ni_connections.begin();
-            _isri_to_ptr_in_a[isri][fipi_damp[nci]] =
+            const uint64_t ptrdiff = pair_ptr - _nzi_to_ni_pair.begin();
+            _isri_to_mnzi_to_ptr_in_a[isri][mnzi_damp[nci]] =
                 _a_vals.begin() + ptrdiff;
         }
 
@@ -441,8 +457,8 @@ void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_sfc_impedance()
         #if NUMAV_DAMP_INTEGRATION_METHOD == NUMAV_GAUSS_QUADRATURE
             std::array<std::array<Float,DIM>, ENIS_COUNT<S,O>> triangle_3d;
             for (uint64_t eni = 0UL; eni != ENIS_COUNT<S,O>; ++eni) {
-                const uint64_t ni = _isei_to_ni[isei][eni];
-                triangle_3d[eni] = _ni_to_xyz[ni];
+                const uint64_t ni = _seii_to_enis_to_ni[seii][eni];
+                triangle_3d[eni] = _ni_to_di_to_xyz[ni];
             }
             std::array<std::array<Float,2UL>,ENIS_COUNT<S,O>> triangle_2d =
                 project_triangle_to_2d<S,O>(triangle_3d);
@@ -480,81 +496,87 @@ void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_sfc_impedance()
                 auto& nnt_detj_w = nnt;
                 nnt_detj_w = nnt*detj*GAUSS_WEIGHTS_SFC<S,NGP_DAMP<S,O>>[gpi];
                 
-                for (uint64_t nci = 0UL; nci != ENI_PAIRS.size(); ++nci) {
-                    _isri_to_damp_fi_part[isri][fipi_damp[nci]] += 
-                        nnt_detj_w(ENI_PAIRS[nci][0UL], ENI_PAIRS[nci][1UL]);
+                for (uint64_t nci = 0UL; nci != NCI_TO_ENI_PAIR.size(); ++nci) {
+                    _isri_to_mnzi_to_damp_fip[isri][mnzi_damp[nci]] += 
+                        nnt_detj_w(
+                            NCI_TO_ENI_PAIR[nci][0UL],
+                            NCI_TO_ENI_PAIR[nci][1UL]
+                        );
                 }
             }
         #elif NUMAV_DAMP_INTEGRATION_METHOD == NUMAV_ANALYTIC
             std::array<std::array<Float,DIM>,3UL> vertex_coords;
             for (uint64_t eni = 0UL; eni != 3UL; ++eni) {
-                const uint64_t ni = _isei_to_ni[isei][eni];
-                vertex_coords[eni] = _ni_to_xyz[ni];
+                const uint64_t ni = _seii_to_enis_to_ni[seii][eni];
+                vertex_coords[eni] = _ni_to_di_to_xyz[ni];
             }
             const Float triangle_area = get_triangle_area(vertex_coords);
 
-            Eigen::Matrix<Float,ENIS_COUNT<S,O>,ENIS_COUNT<S,O>> damp_fi_part =
+            Eigen::Matrix<Float,ENIS_COUNT<S,O>,ENIS_COUNT<S,O>> damp_fip =
                 DAMP_MATRIX_CONST_PART<S,O>;
             
-            damp_fi_part *= triangle_area;
+            damp_fip *= triangle_area;
             
-            for (uint64_t nci = 0UL; nci != ENI_PAIRS.size(); ++nci) {
-                _isri_to_damp_fi_part[isri][fipi_damp[nci]] +=
-                    damp_fi_part(ENI_PAIRS[nci][0UL], ENI_PAIRS[nci][1UL]);
+            for (uint64_t nci = 0UL; nci != NCI_TO_ENI_PAIR.size(); ++nci) {
+                _isri_to_mnzi_to_damp_fip[isri][mnzi_damp[nci]] +=
+                    damp_fip(
+                        NCI_TO_ENI_PAIR[nci][0UL],
+                        NCI_TO_ENI_PAIR[nci][1UL]
+                    );
             }
         #else
             static_assert(false, "Invalid NUMAV_DAMP_INTEGRATION_METHOD.");
         #endif
         }
-    isri_to_map_to_fipi.free();
+    isri_to_ni_pair_to_mnzi.free();
 }
 
 template<ElementShape S, ElementOrder O>
-void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_sfc_velocity()
+void SimulationFemHelmholtz<S,O>::_assemble_fip_for_sfc_velocity()
 {
-    // count the fipi for each isrv
-    fz::SafePtr<std::unordered_map<uint64_t,uint64_t>> isrv_to_map_to_fipi(
+    // count the mnzi for each isrv
+    fz::SafePtr<std::unordered_map<uint64_t,uint64_t>> isrv_to_ni_to_mnzi(
         _isrv_count
     );
-    for (uint64_t vsei = 0UL; vsei != _vsei_count; ++vsei) {
-        const uint64_t isrv = _vsei_to_isrv[vsei];
+    for (uint64_t seiv = 0UL; seiv != _seiv_count; ++seiv) {
+        const uint64_t isrv = _seiv_to_isrv[seiv];
         for (uint64_t eni = 0UL; eni != ENIS_COUNT<S,O>; ++eni) {
-            const uint64_t ni = _vsei_to_ni[vsei][eni];
-            if (!(isrv_to_map_to_fipi[isrv].count(ni) > 0)) {
-                const uint64_t fipi = isrv_to_map_to_fipi[isrv].size();
-                isrv_to_map_to_fipi[isrv].insert({ni, fipi});
+            const uint64_t ni = _seiv_to_enis_to_ni[seiv][eni];
+            if (!(isrv_to_ni_to_mnzi[isrv].count(ni) > 0)) {
+                const uint64_t mnzi = isrv_to_ni_to_mnzi[isrv].size();
+                isrv_to_ni_to_mnzi[isrv].insert({ni, mnzi});
             }
         }
     }
 
     // allocate memory in the safe pointers
-    _isrv_to_forc_fi_part = fz::SafePtr<fz::SafePtr<Float>>(_isrv_count);
-    _isrv_to_ptr_in_b = fz::SafePtr<fz::SafePtr<Cmplx*>>(_isrv_count);
+    _isrv_to_mnzi_to_forc_fip = fz::SafePtr<fz::SafePtr<Float>>(_isrv_count);
+    _isrv_to_mnzi_to_ptr_in_b = fz::SafePtr<fz::SafePtr<Cmplx*>>(_isrv_count);
     for (uint64_t isrv = 0UL; isrv != _isrv_count; ++isrv)
     {
-        const uint64_t size = isrv_to_map_to_fipi[isrv].size();
-        _isrv_to_forc_fi_part[isrv] = fz::SafePtr<Float>(size);
-        _isrv_to_forc_fi_part[isrv].fill(0_F);
-        _isrv_to_ptr_in_b[isrv] = fz::SafePtr<Cmplx*>(size);
+        const uint64_t size = isrv_to_ni_to_mnzi[isrv].size();
+        _isrv_to_mnzi_to_forc_fip[isrv] = fz::SafePtr<Float>(size);
+        _isrv_to_mnzi_to_forc_fip[isrv].fill(0_F);
+        _isrv_to_mnzi_to_ptr_in_b[isrv] = fz::SafePtr<Cmplx*>(size);
     }
 
     // assemble elemental force vectors
-    std::array<uint64_t, ENIS_COUNT<S,O>> fipi_forc;
-    for (uint64_t vsei = 0UL; vsei != _vsei_count; ++vsei)
+    std::array<uint64_t, ENIS_COUNT<S,O>> mnzi_forc;
+    for (uint64_t seiv = 0UL; seiv != _seiv_count; ++seiv)
     {
-        const uint64_t isrv = _vsei_to_isrv[vsei];
+        const uint64_t isrv = _seiv_to_isrv[seiv];
 
-        // Create _isrv_to_ptr_in_b
+        // Create _isrv_to_mnzi_to_ptr_in_b
         for (uint64_t eni = 0UL; eni != ENIS_COUNT<S,O>; ++eni)
         {
-            const uint64_t ni = _vsei_to_ni[vsei][eni];
-            fipi_forc[eni] = isrv_to_map_to_fipi[isrv].at(ni);
+            const uint64_t ni = _seiv_to_enis_to_ni[seiv][eni];
+            mnzi_forc[eni] = isrv_to_ni_to_mnzi[isrv].at(ni);
             
             const uint64_t* const ni_ptr = std::lower_bound(
                 _b_row_idx.begin(), _b_row_idx.end(), ni
             );
             const uint64_t ptrdiff = ni_ptr - _b_row_idx.begin();
-            _isrv_to_ptr_in_b[isrv][fipi_forc[eni]] =
+            _isrv_to_mnzi_to_ptr_in_b[isrv][mnzi_forc[eni]] =
                 _b_vals.begin() + ptrdiff;
         }
 
@@ -562,8 +584,8 @@ void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_sfc_velocity()
         #if NUMAV_FORC_INTEGRATION_METHOD == NUMAV_GAUSS_QUADRATURE
             std::array<std::array<Float,DIM>, ENIS_COUNT<S,O>> triangle_3d;
             for (uint64_t eni = 0UL; eni != ENIS_COUNT<S,O>; ++eni) {
-                const uint64_t ni = _vsei_to_ni[vsei][eni];
-                triangle_3d[eni] = _ni_to_xyz[ni];
+                const uint64_t ni = _seiv_to_enis_to_ni[seiv][eni];
+                triangle_3d[eni] = _ni_to_di_to_xyz[ni];
             }
             std::array<std::array<Float,2UL>,ENIS_COUNT<S,O>> triangle_2d =
                 project_triangle_to_2d<S,O>(triangle_3d);
@@ -599,36 +621,36 @@ void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_sfc_velocity()
                 n_detj_w = n * detj * GAUSS_WEIGHTS_SFC<S,NGP_FORC<S,O>>[gpi];
                 
                 for (uint64_t eni = 0UL; eni != ENIS_COUNT<S,O>; ++eni) {
-                    _isrv_to_forc_fi_part[isrv][fipi_forc[eni]] +=
+                    _isrv_to_mnzi_to_forc_fip[isrv][mnzi_forc[eni]] +=
                         n_detj_w(eni);
                 }
             }
         #elif NUMAV_FORC_INTEGRATION_METHOD == NUMAV_ANALYTIC
             std::array<std::array<Float,DIM>,3UL> vertex_coords;
             for (uint64_t eni = 0UL; eni != 3UL; ++eni) {
-                const uint64_t ni = _vsei_to_ni[vsei][eni];
-                vertex_coords[eni] = _ni_to_xyz[ni];
+                const uint64_t ni = _seiv_to_enis_to_ni[seiv][eni];
+                vertex_coords[eni] = _ni_to_di_to_xyz[ni];
             }
             const Float triangle_area = get_triangle_area(vertex_coords);
 
-            Eigen::Matrix<Float,ENIS_COUNT<S,O>,1UL> forc_fi_part =
+            Eigen::Matrix<Float,ENIS_COUNT<S,O>,1UL> forc_fip =
                 FORC_VECTOR_CONST_PART<S,O>;
             
-            forc_fi_part *= triangle_area;
+            forc_fip *= triangle_area;
             
             for (uint64_t eni = 0UL; eni != ENIS_COUNT<S,O>; ++eni) {
-                _isrv_to_forc_fi_part[isrv][fipi_forc[eni]] +=
-                    forc_fi_part(eni);
+                _isrv_to_mnzi_to_forc_fip[isrv][mnzi_forc[eni]] +=
+                    forc_fip(eni);
             }
         #else
             static_assert(false, "Invalid NUMAV_FORC_INTEGRATION_METHOD.");
         #endif
     }
-    isrv_to_map_to_fipi.free();
+    isrv_to_ni_to_mnzi.free();
 }
 
 template<ElementShape S, ElementOrder O>
-void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_point_velocity()
+void SimulationFemHelmholtz<S,O>::_assemble_fip_for_point_velocity()
 {
     _vpi_to_ptr_in_b = fz::SafePtr<Cmplx*>(_vpi_count);
     for (uint64_t vpi = 0UL; vpi != _vpi_count; ++vpi)
@@ -643,49 +665,50 @@ void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_point_velocity()
 }
 
 template<ElementShape S, ElementOrder O>
-void SimulationFemHelmholtz<S,O>::_assemble_fi_part_for_pressure()
+void SimulationFemHelmholtz<S,O>::_assemble_fip_for_pressure()
 {
-    // define _pvi_to_ptr_in_a and _pvi_to_ptr_in_b
-    _pvi_to_ptr_in_a = fz::SafePtr<fz::SafePtr<Cmplx*>>(_pvi_count);
-    _pvi_to_ptr_in_b = fz::SafePtr<fz::SafePtr<Cmplx*>>(_pvi_count);
+    // define _pvi_to_mnzi_to_ptr_in_a and _pvi_to_mnzi_to_ptr_in_b
+    _pvi_to_mnzi_to_ptr_in_a = fz::SafePtr<fz::SafePtr<Cmplx*>>(_pvi_count);
+    _pvi_to_mnzi_to_ptr_in_b = fz::SafePtr<fz::SafePtr<Cmplx*>>(_pvi_count);
     uint64_t pni = 0UL;
     for (uint64_t pvi = 0UL; pvi != _pvi_count; ++pvi) {
         const uint64_t pni_count = _pvi_to_pni_count[pvi];
-        _pvi_to_ptr_in_a[pvi] = fz::SafePtr<Cmplx*>(pni_count);
-        _pvi_to_ptr_in_b[pvi] = fz::SafePtr<Cmplx*>(pni_count);
-        for (uint64_t fipi = 0UL; fipi != pni_count; ++fipi) {
+        _pvi_to_mnzi_to_ptr_in_a[pvi] = fz::SafePtr<Cmplx*>(pni_count);
+        _pvi_to_mnzi_to_ptr_in_b[pvi] = fz::SafePtr<Cmplx*>(pni_count);
+        for (uint64_t mnzi = 0UL; mnzi != pni_count; ++mnzi) {
             const uint64_t ni = _pni_to_ni[pni];
             ++pni;
 
-            // _pvi_to_ptr_in_a
+            // _pvi_to_mnzi_to_ptr_in_a
             #if NUMAV_SYSTEM_SOLVER == NUMAV_INTERNAL
-                _pvi_to_ptr_in_a[pvi][fipi] = _a_diag.data() + ni;
+                _pvi_to_mnzi_to_ptr_in_a[pvi][mnzi] = _a_diag.data() + ni;
             #else
                 const std::pair<uint64_t,uint64_t> pair = 
                     std::make_pair(ni, ni);
                 const std::pair<uint64_t,uint64_t>* const pair_ptr =
                     std::lower_bound(
-                        _ni_connections.begin(),
-                        _ni_connections.end(),
+                        _nzi_to_ni_pair.begin(),
+                        _nzi_to_ni_pair.end(),
                         pair,
                         compare_pair<uint64_t>
                     );
-                const uint64_t ptrdiff_a = pair_ptr - _ni_connections.begin();
-                _pvi_to_ptr_in_a[pvi][fipi] = _a_vals.begin() + ptrdiff_a;
+                const uint64_t ptrdiff_a = pair_ptr - _nzi_to_ni_pair.begin();
+                _pvi_to_mnzi_to_ptr_in_a[pvi][mnzi] =
+                    _a_vals.begin() + ptrdiff_a;
             #endif
 
-            // _pvi_to_ptr_in_b
+            // _pvi_to_mnzi_to_ptr_in_b
             const uint64_t* const ni_ptr = std::lower_bound(
                 _b_row_idx.begin(), _b_row_idx.end(), ni
             );
             const uint64_t ptrdiff_b = ni_ptr - _b_row_idx.begin();
-            _pvi_to_ptr_in_b[pvi][fipi] = _b_vals.begin() + ptrdiff_b;
+            _pvi_to_mnzi_to_ptr_in_b[pvi][mnzi] = _b_vals.begin() + ptrdiff_b;
         }
     }
 }
 
 template<ElementShape S, ElementOrder O>
-void SimulationFemHelmholtz<S,O>::_assemble_freq_independent_parts()
+void SimulationFemHelmholtz<S,O>::_assemble_fips()
 {   
     _allocate_a();
     _allocate_b();
@@ -700,11 +723,11 @@ void SimulationFemHelmholtz<S,O>::_assemble_freq_independent_parts()
     #else
         static_assert(false, "Invalid NUMAV_SYSTEM_SOLVER.");
     #endif
-    _assemble_fi_part_for_vol_elements();
-    _assemble_fi_part_for_sfc_impedance();
-    _assemble_fi_part_for_point_velocity();
-    _assemble_fi_part_for_sfc_velocity();
-    _assemble_fi_part_for_pressure();
+    _assemble_fip_for_vol_elements();
+    _assemble_fip_for_sfc_impedance();
+    _assemble_fip_for_point_velocity();
+    _assemble_fip_for_sfc_velocity();
+    _assemble_fip_for_pressure();
 }
 
 } // namespace numav

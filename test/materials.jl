@@ -11,8 +11,8 @@
         speed_of_sound = f -> 2f)
     add_volume_material!(s, region = 2, density = 1.21,
         speed_of_sound = 343 + 10im)
-    add_volume_material!(s, region = 3, density = PQV_PATH,
-        speed_of_sound = PQV_PATH)
+    add_volume_material!(s, region = 3, density = FDPQV_PATH,
+        speed_of_sound = FDPQV_PATH)
     @test s._ivr_count == 3
     @test s._evr_ivr_bimap[1] == 1
     @test s._evr_ivr_bimap[3] == 3
@@ -20,7 +20,7 @@
     @test s._ivr_to_soundspeed_func[1](100) == 200
     @test s._ivr_to_density_func[2](100) == 1.21
     @test s._ivr_to_soundspeed_func[2](100) == 343 + 10im
-    # the table in pqv.txt has the row "25,1,2"
+    # the table in fdpqv.txt has the row "25,1,2"
     @test s._ivr_to_density_func[3](25) ≈ 1 + 2im
 end
 
@@ -69,7 +69,7 @@ end
     add_surface_material!(s, region = 7, specific_acoustic_impedance = f -> f)
     add_surface_material!(s, region = 8, specific_acoustic_impedance = 1)
     add_surface_material!(s, region = 9,
-        specific_acoustic_impedance = PQV_PATH)
+        specific_acoustic_impedance = FDPQV_PATH)
     add_surface_material!(s, region = [1, 2],
         specific_acoustic_impedance = 400)
     @test s._isri_count == 5

@@ -10,27 +10,27 @@
     @test s._ni_count == MESH_VERTEX_COUNT
     @test s._sei_count == MESH_SURFACE_ELEMENT_COUNT
     @test s._vei_count == MESH_VOLUME_ELEMENT_COUNT
-    @test size(s._ni_to_xyz) == (3, MESH_VERTEX_COUNT)
-    @test size(s._sei_to_ni) == (3, MESH_SURFACE_ELEMENT_COUNT)
-    @test size(s._vei_to_ni) == (4, MESH_VOLUME_ELEMENT_COUNT)
+    @test size(s._di_ni_to_xyz) == (3, MESH_VERTEX_COUNT)
+    @test size(s._enis_sei_to_ni) == (3, MESH_SURFACE_ELEMENT_COUNT)
+    @test size(s._eniv_vei_to_ni) == (4, MESH_VOLUME_ELEMENT_COUNT)
     @test s._existing_evr == MESH_VOLUME_REGIONS
     @test s._existing_esr == MESH_SURFACE_REGIONS
     @test Set(s._vei_to_evr) == MESH_VOLUME_REGIONS
     @test Set(s._sei_to_esr) == MESH_SURFACE_REGIONS
-    @test all(1 .<= s._sei_to_ni .<= s._ni_count)
-    @test all(1 .<= s._vei_to_ni .<= s._ni_count)
+    @test all(1 .<= s._enis_sei_to_ni .<= s._ni_count)
+    @test all(1 .<= s._eniv_vei_to_ni .<= s._ni_count)
 end
 
 @testset "coordinates" begin
     s = meshed_simulation(Linear)
     # GRID lines in both fixed-point ("1.000000") and exponent ("0.00E+00")
     # notation
-    @test s._ni_to_xyz[:, 1] == [1.0, 1.0, 2.0]
-    @test s._ni_to_xyz[:, 18] == [0.0, 0.0, 0.0]
-    @test s._ni_to_xyz[:, 23] == [5.0, 4.0, 3.0]
-    @test all(0 .<= s._ni_to_xyz[1, :] .<= 5)
-    @test all(0 .<= s._ni_to_xyz[2, :] .<= 4)
-    @test all(0 .<= s._ni_to_xyz[3, :] .<= 3)
+    @test s._di_ni_to_xyz[:, 1] == [1.0, 1.0, 2.0]
+    @test s._di_ni_to_xyz[:, 18] == [0.0, 0.0, 0.0]
+    @test s._di_ni_to_xyz[:, 23] == [5.0, 4.0, 3.0]
+    @test all(0 .<= s._di_ni_to_xyz[1, :] .<= 5)
+    @test all(0 .<= s._di_ni_to_xyz[2, :] .<= 4)
+    @test all(0 .<= s._di_ni_to_xyz[3, :] .<= 3)
 end
 
 # If the reader misplaced a node or an element, these sums would be wrong.
@@ -51,39 +51,39 @@ end
 @testset "quadratic elements: mid-edge nodes" begin
     lin = meshed_simulation(Linear)
     s = meshed_simulation(Quadratic)
-    @test size(s._vei_to_ni) == (10, MESH_VOLUME_ELEMENT_COUNT)
-    @test size(s._sei_to_ni) == (6, MESH_SURFACE_ELEMENT_COUNT)
+    @test size(s._eniv_vei_to_ni) == (10, MESH_VOLUME_ELEMENT_COUNT)
+    @test size(s._enis_sei_to_ni) == (6, MESH_SURFACE_ELEMENT_COUNT)
     # the vertices are the same as in the linear mesh
-    @test s._vei_to_ni[1:4, :] == lin._vei_to_ni
-    @test s._sei_to_ni[1:3, :] == lin._sei_to_ni
-    @test s._ni_to_xyz[:, 1:MESH_VERTEX_COUNT] == lin._ni_to_xyz
+    @test s._eniv_vei_to_ni[1:4, :] == lin._eniv_vei_to_ni
+    @test s._enis_sei_to_ni[1:3, :] == lin._enis_sei_to_ni
+    @test s._di_ni_to_xyz[:, 1:MESH_VERTEX_COUNT] == lin._di_ni_to_xyz
 
     # one new node per edge of the mesh
     edges = Set{Tuple{Int,Int}}()
     for vei in 1:s._vei_count, a in 1:4, b in a+1:4
-        (n1, n2) = minmax(s._vei_to_ni[a, vei], s._vei_to_ni[b, vei])
+        (n1, n2) = minmax(s._eniv_vei_to_ni[a, vei], s._eniv_vei_to_ni[b, vei])
         push!(edges, (n1, n2))
     end
     @test s._ni_count == MESH_VERTEX_COUNT + length(edges)
-    @test size(s._ni_to_xyz, 2) == s._ni_count
+    @test size(s._di_ni_to_xyz, 2) == s._ni_count
 
     # each mid-edge node is in the middle of its edge
     pairs_vol = ((1,2), (1,3), (1,4), (2,3), (2,4), (3,4))
     pairs_sfc = ((1,2), (1,3), (2,3))
-    midpoint(n1, n2) = (s._ni_to_xyz[:, n1] + s._ni_to_xyz[:, n2]) / 2
+    midpoint(n1, n2) = (s._di_ni_to_xyz[:, n1] + s._di_ni_to_xyz[:, n2]) / 2
     @test all(
-        s._ni_to_xyz[:, s._vei_to_ni[4 + i, vei]] ≈
-            midpoint(s._vei_to_ni[a, vei], s._vei_to_ni[b, vei])
+        s._di_ni_to_xyz[:, s._eniv_vei_to_ni[4 + i, vei]] ≈
+            midpoint(s._eniv_vei_to_ni[a, vei], s._eniv_vei_to_ni[b, vei])
         for vei in 1:s._vei_count for (i, (a, b)) in enumerate(pairs_vol)
     )
     @test all(
-        s._ni_to_xyz[:, s._sei_to_ni[3 + i, sei]] ≈
-            midpoint(s._sei_to_ni[a, sei], s._sei_to_ni[b, sei])
+        s._di_ni_to_xyz[:, s._enis_sei_to_ni[3 + i, sei]] ≈
+            midpoint(s._enis_sei_to_ni[a, sei], s._enis_sei_to_ni[b, sei])
         for sei in 1:s._sei_count for (i, (a, b)) in enumerate(pairs_sfc)
     )
     # all mid-edge nodes are new nodes, and no node is left unused
-    @test all(s._vei_to_ni[5:10, :] .> MESH_VERTEX_COUNT)
-    @test Set(vec(s._vei_to_ni)) == Set(1:s._ni_count)
+    @test all(s._eniv_vei_to_ni[5:10, :] .> MESH_VERTEX_COUNT)
+    @test Set(vec(s._eniv_vei_to_ni)) == Set(1:s._ni_count)
 end
 
 @testset ".nas extension" begin
@@ -110,7 +110,7 @@ end
 
 @testset "closest node" begin
     s = meshed_simulation(Linear)
-    @test all(node_at(s, s._ni_to_xyz[:, ni]) == ni for ni in 1:s._ni_count)
+    @test all(node_at(s, s._di_ni_to_xyz[:, ni]) == ni for ni in 1:s._ni_count)
     # a point near a node, and integer coordinates
     @test node_at(s, [0.1, -0.1, 0.05]) == 18
     @test node_at(s, [5, 4, 3]) == 23

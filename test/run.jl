@@ -77,9 +77,9 @@ end
 # Problems found only when running, since the quantities are evaluated at
 # the simulated frequencies.
 @testset "invalid frequency-dependent quantities" begin
-    # pqv.txt goes from 0 Hz to 1000 Hz; there is no extrapolation
+    # fdpqv.txt goes from 0 Hz to 1000 Hz; there is no extrapolation
     s = air_simulation(frequencies = [2000.0])
-    add_sound_source!(s, coordinates = [0, 0, 0], volume_velocity = PQV_PATH)
+    add_sound_source!(s, coordinates = [0, 0, 0], volume_velocity = FDPQV_PATH)
     set_result_export_path!(s, output_path("table-out-of-range"))
     @test_throws BoundsError run!(s)
     # a function that does not return a number
@@ -150,16 +150,16 @@ end
     add_volume_material!(s, region = 1, density = func, speed_of_sound = f->f)
     add_volume_material!(s, region = 2, density = func, speed_of_sound = 1)
     add_volume_material!(s, region = 3, density = func,
-        speed_of_sound = PQV_PATH)
+        speed_of_sound = FDPQV_PATH)
     add_sound_source!(s, coordinates = [1.0, 1.0, 1.0], volume_velocity=f->f)
     add_sound_source!(s, coordinates = [1, 1, 1], volume_velocity = 1)
-    add_sound_source!(s, coordinates = 1:3, volume_velocity = PQV_PATH)
+    add_sound_source!(s, coordinates = 1:3, volume_velocity = FDPQV_PATH)
     add_sound_source!(s, region = 1, particle_velocity = f -> f)
     add_sound_source!(s, region = 2, particle_velocity = 1)
-    add_sound_source!(s, region = 3, particle_velocity = PQV_PATH)
+    add_sound_source!(s, region = 3, particle_velocity = FDPQV_PATH)
     add_sound_source!(s, coordinates = [1.0, 1.0, 1.0], pressure = f -> f)
     add_sound_source!(s, coordinates = [1.0, 1.0, 1.0], pressure = 1)
-    add_sound_source!(s, coordinates = [1.0, 1.0, 1.0], pressure = PQV_PATH)
+    add_sound_source!(s, coordinates = [1.0, 1.0, 1.0], pressure = FDPQV_PATH)
     add_sound_source!(s, coordinates = [[1.0, 1.0, 1.0], [1, 1, 1]],
         pressure = f -> f)
     add_sound_source!(s, region = 4, pressure = f -> f)
@@ -167,7 +167,7 @@ end
     add_surface_material!(s, region = 7, specific_acoustic_impedance = f->f)
     add_surface_material!(s, region = 8, specific_acoustic_impedance = 1)
     add_surface_material!(s, region = 9,
-        specific_acoustic_impedance = PQV_PATH)
+        specific_acoustic_impedance = FDPQV_PATH)
     p = run_and_read(s, "workflow-all-inputs")
     @test size(p) == (s._ni_count, 20)
     @test all(isfinite, p)
@@ -191,12 +191,12 @@ end
     s = new_simulation(Linear)
     set_frequency!(s, min = 30, max = 100, step = 10)
     load_mesh!(s, MESH_PATH)
-    add_volume_material!(s, region = 1, density = PQV_PATH,
+    add_volume_material!(s, region = 1, density = FDPQV_PATH,
         speed_of_sound = f -> f)
-    add_volume_material!(s, region = 2, density = PQV_PATH,
+    add_volume_material!(s, region = 2, density = FDPQV_PATH,
         speed_of_sound = 1)
-    add_volume_material!(s, region = 3, density = PQV_PATH,
-        speed_of_sound = PQV_PATH)
+    add_volume_material!(s, region = 3, density = FDPQV_PATH,
+        speed_of_sound = FDPQV_PATH)
     add_sound_source!(s, coordinates = [1.0, 1.0, 1.0],
         volume_velocity = func)
     p = run_and_read(s, "workflow-step")

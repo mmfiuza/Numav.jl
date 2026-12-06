@@ -12,30 +12,30 @@ template <ElementShape S, ElementOrder O>
 void SimulationFemHelmholtz<S,O>::_define_sparsity_pattern_using_eigen_solver()
 {
     // rewrite A matrix in CSC form
-    const uint64_t nz_count = _ni_connections.size();
-    _a_row_idx = fz::SafePtr<Eigen::Index>(nz_count);
+    const uint64_t nzi_count = _nzi_to_ni_pair.size();
+    _a_row_idx = fz::SafePtr<Eigen::Index>(nzi_count);
     _a_col_idx = fz::SafePtr<Eigen::Index>(_ni_count + 1UL);
     Eigen::Index* it_a_row_idx = _a_row_idx.begin();
     Eigen::Index* it_a_col_idx = _a_col_idx.begin();
-    auto it_ni_connections = _ni_connections.begin();
+    auto it_nzi_to_ni_pair = _nzi_to_ni_pair.begin();
     uint64_t current_col = std::numeric_limits<uint64_t>::max();
-    for (uint64_t nzi = 0UL; nzi != nz_count; ++nzi) {
-        *it_a_row_idx = it_ni_connections->first;
+    for (uint64_t nzi = 0UL; nzi != nzi_count; ++nzi) {
+        *it_a_row_idx = it_nzi_to_ni_pair->first;
         ++it_a_row_idx;
-        if (it_ni_connections->second != current_col) {
-            current_col = it_ni_connections->second;
+        if (it_nzi_to_ni_pair->second != current_col) {
+            current_col = it_nzi_to_ni_pair->second;
             *it_a_col_idx = nzi; 
             ++it_a_col_idx;
         }
-        ++it_ni_connections;
+        ++it_nzi_to_ni_pair;
     }
-    *it_a_col_idx = nz_count;
+    *it_a_col_idx = nzi_count;
 
     // create the A matrix
     _a_eigen.emplace(
         _ni_count,
         _ni_count,
-        nz_count,
+        nzi_count,
         _a_col_idx.data(),
         _a_row_idx.data(),
         _a_vals.data()

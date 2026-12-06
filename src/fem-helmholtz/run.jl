@@ -84,7 +84,7 @@ function run!(s::SimulationFemHelmholtz)
     _organize_impedance_region_data!(s)
     _organize_velocity_region_data!(s)
     _organize_pressure_region_data!(s)
-    _write_pq_matrices(s)
+    _write_fdpq_matrices(s)
     _check_material_values(s)
 
     file, pressure_dataset = _begin_hdf5_file(s)
@@ -113,19 +113,19 @@ function run!(s::SimulationFemHelmholtz)
         s._fi_to_freq,
         s._fi_count,
         # mesh nodes
-        s._ni_to_xyz,
+        s._di_ni_to_xyz,
         s._ni_count,
         # volume materials
-        UInt64.(vec(s._vei_to_ni) .- 1),
+        UInt64.(vec(s._eniv_vei_to_ni) .- 1),
         UInt64.(s._vei_to_ivr .- 1),
         s._vei_count,
         vec(s._ivr_fi_to_density),
         vec(s._ivr_fi_to_soundspeed),
         s._ivr_count,
         # surface materials
-        UInt64.(vec(s._isei_to_ni) .- 1),
-        UInt64.(s._isei_to_isri .- 1),
-        s._isei_count,
+        UInt64.(vec(s._enis_seii_to_ni) .- 1),
+        UInt64.(s._seii_to_isri .- 1),
+        s._seii_count,
         vec(s._isri_fi_to_impedance),
         s._isri_count,
         # volume velocity
@@ -133,9 +133,9 @@ function run!(s::SimulationFemHelmholtz)
         vec(s._vpi_fi_to_volvel),
         s._vpi_count,
         # surface velocity
-        UInt64.(vec(s._vsei_to_ni) .- 1),
-        UInt64.(s._vsei_to_isrv .- 1),
-        s._vsei_count,
+        UInt64.(vec(s._enis_seiv_to_ni) .- 1),
+        UInt64.(s._seiv_to_isrv .- 1),
+        s._seiv_count,
         vec(s._isrv_fi_to_velocity),
         s._isrv_count,
         # pressure

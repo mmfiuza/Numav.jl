@@ -13,11 +13,11 @@
     g(x) = 2x
     @test Numav._fdpq_to_function(g) === g
 
-    # pqv.txt: 0,12,13 / 25,1,2 / 50,5,1 / 75,3,2 / 100,1,0 / 1000,4,3
-    (freq, values) = Numav._read_fdpq_table(PQV_PATH)
+    # fdpqv.txt: 0,12,13 / 25,1,2 / 50,5,1 / 75,3,2 / 100,1,0 / 1000,4,3
+    (freq, values) = Numav._read_fdpq_table(FDPQV_PATH)
     @test freq == [0.0, 25.0, 50.0, 75.0, 100.0, 1000.0]
     @test values[1:2] == [12 + 13im, 1 + 2im]
-    f = Numav._fdpq_to_function(PQV_PATH)
+    f = Numav._fdpq_to_function(FDPQV_PATH)
     @test f(25) ≈ 1 + 2im
     @test f(0) ≈ 12 + 13im
     @test f(1000) ≈ 4 + 3im
