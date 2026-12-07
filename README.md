@@ -43,14 +43,12 @@ Numav was developed by the following members of the [Acoustic Engineering Progra
   </li>
 </ul>
 
-<p>
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/ufsm-logo-darkmode.png">
-    <img src="docs/src/assets/ufsm-logo-lightmode.png" alt="UFSM logo" height="100" align="middle">
-  </picture>
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <picture>
+    <img src="docs/src/assets/ufsm-logo-lightmode.png" alt="UFSM logo" height="80" align="middle">
+  </picture>&nbsp;&nbsp;<picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/eac-logo-darkmode.svg">
-    <img src="docs/src/assets/eac-logo-lightmode.svg" alt="EAC logo" height="60" align="middle">
+    <img src="docs/src/assets/eac-logo-lightmode.svg" alt="EAC logo" height="50" align="middle">
   </picture>
 </p>
