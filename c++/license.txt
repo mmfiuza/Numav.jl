@@ -1,7 +1,7 @@
 Copyright (c) 2026 Matheus Machado Fiuza <matheusmachadofiuza@gmail.com>
 
-numav_julia is free software. You can redistribute it and/or modify it under the 
-terms of the GNU Affero General Public License (AGPL), either version 3 or (at 
+numav_julia is free software. You can redistribute it and/or modify it under the
+terms of the GNU Affero General Public License (AGPL), either version 3 or (at
 your option) any later version.
 
 numav_julia incorporates components from the following third-party projects:
@@ -13,7 +13,7 @@ numav_julia incorporates components from the following third-party projects:
   * Eigen - <https://gitlab.com/libeigen/eigen>
   - Copyright: The Eigen Authors, listed in: https://libeigen.gitlab.io/
   - License: MPL-2.0
-  
+
   * libcxxwrap-julia - <https://github.com/JuliaInterop/libcxxwrap-julia>
   - Copyright: Bart Janssens
   - License: MIT
@@ -757,7 +757,7 @@ Mozilla Public License Version 2.0
     means any form of the work other than Source Code Form.
 
 1.7. "Larger Work"
-    means a work that combines Covered Software with other material, in 
+    means a work that combines Covered Software with other material, in
     a separate file or files, that is not Covered Software.
 
 1.8. "License"
@@ -1079,7 +1079,7 @@ Exhibit A - Source Code Form License Notice
 
   This Source Code Form is subject to the terms of the Mozilla Public
   License, v. 2.0. If a copy of the MPL was not distributed with this
-  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 If it is not possible or desirable to put the notice in a particular
 file, then You may include the notice in a location (such as a LICENSE
@@ -1102,16 +1102,16 @@ Intel Simplified Software License (Version October 2022)
 PIN: Copyright (C) Intel Corporation
 
 Use and Redistribution. You may use and redistribute the software, which is
-provided in binary form only, (the Software), without modification, provided
+provided in binary form only, (the "Software"), without modification, provided
 the following conditions are met:
 
-* 	Redistributions must reproduce the above copyright notice and these terms
+*   Redistributions must reproduce the above copyright notice and these terms
     of use in the Software and in the documentation and/or other materials
     provided with the distribution.
-* 	Neither the name of Intel nor the names of its suppliers may be used to
+*   Neither the name of Intel nor the names of its suppliers may be used to
     endorse or promote products derived from this Software without specific
     prior written permission.
-* 	No reverse engineering, decompilation, or disassembly of the Software is
+*   No reverse engineering, decompilation, or disassembly of the Software is
     permitted, nor any modification or alteration of the Software or its
     operation at any time, including during execution.
 
@@ -1131,10 +1131,10 @@ license terms solely govern Your use of the Third Party Software.
 DISCLAIMER. THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
 WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
 MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT ARE
-DISCLAIMED. 
+DISCLAIMED.
 THIS SOFTWARE IS NOT INTENDED FOR USE IN SYSTEMS OR APPLICATIONS WHERE FAILURE
 OF THE SOFTWARE MAY CAUSE PERSONAL INJURY OR DEATH AND YOU AGREE THAT YOU ARE
-FULLY RESPONSIBLE FOR ANY CLAIMS, COSTS, DAMAGES, EXPENSES, AND ATTORNEYS FEES 
+FULLY RESPONSIBLE FOR ANY CLAIMS, COSTS, DAMAGES, EXPENSES, AND ATTORNEYS' FEES
 ARISING OUT OF ANY SUCH USE, EVEN IF ANY CLAIM ALLEGES THAT INTEL WAS NEGLIGENT
 REGARDING THE DESIGN OR MANUFACTURE OF THE SOFTWARE.
 
@@ -1147,13 +1147,13 @@ OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 No support. Intel may make changes to the Software, at any time without notice,
-and is not obligated to support, update or provide training for the Software. 
+and is not obligated to support, update or provide training for the Software.
 
 Termination. Your right to use the Software is terminated in the event of your
 breach of this license.
 
 Feedback. Should you provide Intel with comments, modifications, corrections,
-enhancements or other input (Feedback) related to the Software, Intel will
+enhancements or other input ("Feedback") related to the Software, Intel will
 be free to use, disclose, reproduce, license or otherwise distribute or exploit
 the Feedback in its sole discretion without any obligations or restrictions of
 any kind, including without limitation, intellectual property rights or
@@ -1168,7 +1168,7 @@ of America and the State of Delaware without reference to conflict of law
 principles and subject to the exclusive jurisdiction of the state or federal
 courts sitting in the State of Delaware, and each party agrees that it submits
 to the personal jurisdiction and venue of those courts and waives any
-objections. 
+objections.
 THE UNITED NATIONS CONVENTION ON CONTRACTS FOR THE INTERNATIONAL SALE OF GOODS
 (1980) IS SPECIFICALLY EXCLUDED AND WILL NOT APPLY TO THE SOFTWARE.
 
@@ -1185,12 +1185,13 @@ discussions between its authors in order to ensure compliance with the two main
 principles guiding its drafting:
   * firstly, compliance with the principles governing the distribution of Free
     Software: access to source code, broad rights granted to users,
-  * secondly, the election of a governing law, French law, with which it is 
+  * secondly, the election of a governing law, French law, with which it is
     conformant, both as regards the law of torts and intellectual property law,
     and the protection that it offers to both authors and holders of the
     economic rights over software.
 
-The authors of the CeCILL-C1 license are:
+The authors of the CeCILL-C (for Ce[a] C[nrs] I[nria] L[ogiciel] L[ibre])
+license are:
 
   Commissariat à l'Energie Atomique - CEA, a public scientific, technical and
   industrial research establishment, having its principal place of business at
@@ -1335,12 +1336,12 @@ The Licensee is authorized to use the Software, without any limitation as to
 its fields of application, with it being hereinafter specified that this
 comprises:
 
-    permanent or temporary reproduction of all or part of the Software by any
+ 1. permanent or temporary reproduction of all or part of the Software by any
     or all means and in any or all form.
 
-    loading, displaying, running, or storing the Software on any or all medium.
+ 2. loading, displaying, running, or storing the Software on any or all medium.
 
-    entitlement to observe, study or test its operation so as to determine the
+ 3. entitlement to observe, study or test its operation so as to determine the
     ideas and principles behind any or all constituent elements of said
     Software. This shall apply when the Licensee carries out any or all
     loading, displaying, running, transmission or storage operation as regards
@@ -1626,7 +1627,5 @@ during the performance of the Agreement.
 occurrence, and unless emergency proceedings are necessary, the disagreements
 or disputes shall be referred to the Paris Courts having jurisdiction, by the
 more diligent Party.
-
-1 CeCILL stands for Ce(a) C(nrs) I(nria) L(ogiciel) L(ibre)
 
 Version 1.0 dated 2006-09-05.
