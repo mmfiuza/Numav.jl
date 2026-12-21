@@ -40,29 +40,29 @@ Eigen::Matrix<
     const Float z13 = coords(2UL, 1UL) - coords(2UL, 3UL);
     const Float z23 = coords(2UL, 2UL) - coords(2UL, 3UL);
 
-    const Float a = x23*z13 - x13*z23;
-    const Float b = y13*z23 - y23*z13;
+    const Float a = y13*z23 - y23*z13;
+    const Float b = x23*z13 - x13*z23;
     const Float c = x13*y23 - x23*y13;
-    const Float d = x03*z23 - x23*z03;
-    const Float e = x23*y03 - x03*y23;
-    const Float f = y23*z03 - y03*z23;
+    const Float d = y23*z03 - y03*z23;
+    const Float e = x03*z23 - x23*z03;
+    const Float f = x23*y03 - x03*y23;
     const Float g = y03*z13 - y13*z03;
     const Float h = x13*z03 - x03*z13;
     const Float i = x03*y13 - x13*y03;
-    const Float j = -(c + i + e);
-    const Float k = -(f + b + g);
-    const Float l = -(d + a + h);
+    const Float j = -(a + d + g);
+    const Float k = -(b + e + h);
+    const Float l = -(c + f + i);
 
     return Eigen::Matrix<
         Float,
         ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::LINEAR>,
         ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::LINEAR>
     > {
-        {a*a + b*b + c*c, a*d + b*f + c*e, a*h + b*g + c*i, a*l + b*k + c*j},
-        {              0, d*d + e*e + f*f, d*h + e*i + f*g, d*l + e*j + f*k},
-        {              0,               0, g*g + h*h + i*i, g*k + h*l + i*j},
+        {a*a + b*b + c*c, a*d + b*e + c*f, a*g + b*h + c*i, a*j + b*k + c*l},
+        {              0, d*d + e*e + f*f, d*g + e*h + f*i, d*j + e*k + f*l},
+        {              0,               0, g*g + h*h + i*i, g*j + h*k + i*l},
         {              0,               0,               0, j*j + k*k + l*l}
-    } / 36_F;
+    } * (1_F / 36_F);
 }
 
 Eigen::Matrix<Float,3UL,3UL> adjugate(const Eigen::Matrix<Float,3UL,3UL> mat) {
