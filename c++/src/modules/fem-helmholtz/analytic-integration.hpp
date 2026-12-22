@@ -59,9 +59,9 @@ Eigen::Matrix<
         ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::LINEAR>
     > {
         {a*a + b*b + c*c, a*d + b*e + c*f, a*g + b*h + c*i, a*j + b*k + c*l},
-        {              0, d*d + e*e + f*f, d*g + e*h + f*i, d*j + e*k + f*l},
-        {              0,               0, g*g + h*h + i*i, g*j + h*k + i*l},
-        {              0,               0,               0, j*j + k*k + l*l}
+        {            0_F, d*d + e*e + f*f, d*g + e*h + f*i, d*j + e*k + f*l},
+        {            0_F,             0_F, g*g + h*h + i*i, g*j + h*k + i*l},
+        {            0_F,             0_F,             0_F, j*j + k*k + l*l}
     } * (1_F / 36_F);
 }
 
@@ -99,6 +99,7 @@ Eigen::Matrix<
     const Float g = y03*z13 - y13*z03;
     const Float h = x13*z03 - x03*z13;
     const Float i = x03*y13 - x13*y03;
+    
     const Float j = a*a + b*b + c*c;
     const Float k = d*d + e*e + f*f;
     const Float l = g*g + h*h + i*i;
@@ -117,24 +118,24 @@ Eigen::Matrix<
     > {
         {3_F*j,    -m,    -n,    -q,     3_F*m-j,     3_F*n-j,
              3_F*q-j,              j+q,              j+n,              j+m},
-        {    0, 3_F*k,    -o,    -r,     3_F*m-k,         k+r,
+        {  0_F, 3_F*k,    -o,    -r,     3_F*m-k,         k+r,
                  k+o,          3_F*o-k,          3_F*r-k,              k+m},
-        {    0,     0, 3_F*l,    -s,         l+s,     3_F*n-l,
+        {  0_F,   0_F, 3_F*l,    -s,         l+s,     3_F*n-l,
                  l+o,          3_F*o-l,              l+n,          3_F*s-l},
-        {    0,     0,     0, 3_F*p,         p+s,         p+r,
+        {  0_F,   0_F,   0_F, 3_F*p,         p+s,         p+r,
              3_F*q-p,              p+q,          3_F*r-p,          3_F*s-p},
-        {    0,     0,     0,     0, 8_F*(j+k+m), 8_F*o-4_F*q,
+        {  0_F,   0_F,   0_F,   0_F, 8_F*(j+k+m), 8_F*o-4_F*q,
          8_F*r-4_F*n,      8_F*n-4_F*r,      8_F*q-4_F*o, -4_F*(j+k+2_F*m)},
-        {    0,     0,     0,     0,           0, 8_F*(j+l+n),
+        {  0_F,   0_F,   0_F,   0_F,         0_F, 8_F*(j+l+n),
          8_F*s-4_F*m,      8_F*m-4_F*s, -4_F*(j+l+2_F*n),      8_F*q-4_F*o},
-        {    0,     0,     0,     0,           0,           0,
+        {  0_F,   0_F,   0_F,   0_F,         0_F,         0_F,
          8_F*(j+p+q), -4_F*(j+p+2_F*q),      8_F*m-4_F*s,      8_F*n-4_F*r},
-        {    0,     0,     0,     0,           0,           0,
-                   0,      8_F*(k+l+o),      8_F*s-4_F*m,      8_F*r-4_F*n},
-        {    0,     0,     0,     0,           0,           0,
-                   0,                0,      8_F*(k+p+r),      8_F*o-4_F*q},
-        {    0,     0,     0,     0,           0,           0,
-                   0,                0,                0,      8_F*(l+p+s)}
+        {  0_F,   0_F,   0_F,   0_F,         0_F,         0_F,
+                 0_F,      8_F*(k+l+o),      8_F*s-4_F*m,      8_F*r-4_F*n},
+        {  0_F,   0_F,   0_F,   0_F,         0_F,         0_F,
+                 0_F,              0_F,      8_F*(k+p+r),      8_F*o-4_F*q},
+        {  0_F,   0_F,   0_F,   0_F,         0_F,         0_F,
+                 0_F,              0_F,              0_F,      8_F*(l+p+s)}
     } * (1_F / 180_F);
 }
 
