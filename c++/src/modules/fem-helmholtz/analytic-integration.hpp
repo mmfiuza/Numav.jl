@@ -65,32 +65,6 @@ Eigen::Matrix<
     } * (1_F / 36_F);
 }
 
-Eigen::Matrix<Float,3UL,3UL> adjugate(const Eigen::Matrix<Float,3UL,3UL> mat) {
-    const Float& a = mat(0,0);
-    const Float& b = mat(0,1);
-    const Float& c = mat(0,2);
-    const Float& d = mat(1,0);
-    const Float& e = mat(1,1);
-    const Float& f = mat(1,2);
-    const Float& g = mat(2,0);
-    const Float& h = mat(2,1);
-    const Float& i = mat(2,2);
-    const Float cf11 = +(e*i - f*h);
-    const Float cf12 = -(d*i - f*g);
-    const Float cf13 = +(d*h - e*g);
-    const Float cf21 = -(b*i - c*h);
-    const Float cf22 = +(a*i - c*g);
-    const Float cf23 = -(a*h - b*g);
-    const Float cf31 = +(b*f - c*e);
-    const Float cf32 = -(a*f - c*d);
-    const Float cf33 = +(a*e - b*d);
-    return Eigen::Matrix<Float,3UL,3UL> {
-        {cf11, cf21, cf31},
-        {cf12, cf22, cf32},
-        {cf13, cf23, cf33}
-    };
-}
-
 template<>
 Eigen::Matrix<
     Float,
@@ -106,38 +80,62 @@ Eigen::Matrix<
         ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::QUADRATIC>
     > coords
 ) {
-    Eigen::Matrix<
+    const Float x03 = coords(0UL, 0UL) - coords(0UL, 3UL);
+    const Float x13 = coords(0UL, 1UL) - coords(0UL, 3UL);
+    const Float x23 = coords(0UL, 2UL) - coords(0UL, 3UL);
+    const Float y03 = coords(1UL, 0UL) - coords(1UL, 3UL);
+    const Float y13 = coords(1UL, 1UL) - coords(1UL, 3UL);
+    const Float y23 = coords(1UL, 2UL) - coords(1UL, 3UL);
+    const Float z03 = coords(2UL, 0UL) - coords(2UL, 3UL);
+    const Float z13 = coords(2UL, 1UL) - coords(2UL, 3UL);
+    const Float z23 = coords(2UL, 2UL) - coords(2UL, 3UL);
+
+    const Float a = y13*z23 - y23*z13;
+    const Float b = x23*z13 - x13*z23;
+    const Float c = x13*y23 - x23*y13;
+    const Float d = y23*z03 - y03*z23;
+    const Float e = x03*z23 - x23*z03;
+    const Float f = x23*y03 - x03*y23;
+    const Float g = y03*z13 - y13*z03;
+    const Float h = x13*z03 - x03*z13;
+    const Float i = x03*y13 - x13*y03;
+    const Float j = a*a + b*b + c*c;
+    const Float k = d*d + e*e + f*f;
+    const Float l = g*g + h*h + i*i;
+    const Float m = a*d + b*e + c*f;
+    const Float n = a*g + b*h + c*i;
+    const Float o = d*g + e*h + f*i;
+    const Float p = j + k + l + 2_F*(m + n + o);
+    const Float q = -(j + m + n);
+    const Float r = -(k + m + o);
+    const Float s = -(l + n + o);
+
+    return Eigen::Matrix<
         Float,
         ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::QUADRATIC>,
         ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::QUADRATIC>
-    > matrix;
-    matrix.setZero();
-
-    const Float a = (5_F -     SQRT(5_F)) / 20_F;
-    const Float b = (5_F + 3_F*SQRT(5_F)) / 20_F;
-    const std::array<std::array<Float,3UL>,4UL> points = {{
-        {a,a,a}, {b,a,a}, {a,b,a}, {a,a,b}
-    }};
-    for (uint64_t gpi = 0UL; gpi != 4UL; ++gpi)
-    {
-        const Eigen::Matrix<
-            Float,
-            ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::QUADRATIC>,
-            DIM
-        > nabla_n = shape_func_vol_gradient<
-            ElementShape::TETRAHEDRON, ElementOrder::QUADRATIC
-        >(points[gpi][0UL], points[gpi][1UL], points[gpi][2UL]);
-        
-        const Eigen::Matrix<
-            Float,
-            ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::QUADRATIC>,
-            DIM
-        > b = nabla_n * adjugate(coords * nabla_n);
-        
-        matrix += b * b.transpose();
-    }
-    matrix *= (1_F / 144_F);
-    return matrix;
+    > {
+        {3_F*j,    -m,    -n,    -q,     3_F*m-j,     3_F*n-j,
+             3_F*q-j,              j+q,              j+n,              j+m},
+        {    0, 3_F*k,    -o,    -r,     3_F*m-k,         k+r,
+                 k+o,          3_F*o-k,          3_F*r-k,              k+m},
+        {    0,     0, 3_F*l,    -s,         l+s,     3_F*n-l,
+                 l+o,          3_F*o-l,              l+n,          3_F*s-l},
+        {    0,     0,     0, 3_F*p,         p+s,         p+r,
+             3_F*q-p,              p+q,          3_F*r-p,          3_F*s-p},
+        {    0,     0,     0,     0, 8_F*(j+k+m), 8_F*o-4_F*q,
+         8_F*r-4_F*n,      8_F*n-4_F*r,      8_F*q-4_F*o, -4_F*(j+k+2_F*m)},
+        {    0,     0,     0,     0,           0, 8_F*(j+l+n),
+         8_F*s-4_F*m,      8_F*m-4_F*s, -4_F*(j+l+2_F*n),      8_F*q-4_F*o},
+        {    0,     0,     0,     0,           0,           0,
+         8_F*(j+p+q), -4_F*(j+p+2_F*q),      8_F*m-4_F*s,      8_F*n-4_F*r},
+        {    0,     0,     0,     0,           0,           0,
+                   0,      8_F*(k+l+o),      8_F*s-4_F*m,      8_F*r-4_F*n},
+        {    0,     0,     0,     0,           0,           0,
+                   0,                0,      8_F*(k+p+r),      8_F*o-4_F*q},
+        {    0,     0,     0,     0,           0,           0,
+                   0,                0,                0,      8_F*(l+p+s)}
+    } * (1_F / 180_F);
 }
 
 template<ElementShape S, ElementOrder O>
