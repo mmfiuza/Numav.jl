@@ -106,36 +106,36 @@ Eigen::Matrix<
     const Float m = a*d + b*e + c*f;
     const Float n = a*g + b*h + c*i;
     const Float o = d*g + e*h + f*i;
-    const Float p = j + k + l + 2_F*(m + n + o);
-    const Float q = -(j + m + n);
-    const Float r = -(k + m + o);
-    const Float s = -(l + n + o);
+    const Float p = -(j + m + n);
+    const Float q = -(k + m + o);
+    const Float r = -(l + n + o);
+    const Float s = -(p + q + r);
 
     return Eigen::Matrix<
         Float,
         ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::QUADRATIC>,
         ENIV_COUNT<ElementShape::TETRAHEDRON, ElementOrder::QUADRATIC>
     > {
-        {3_F*j,    -m,    -n,    -q,     3_F*m-j,     3_F*n-j,
-             3_F*q-j,              j+q,              j+n,              j+m},
-        {  0_F, 3_F*k,    -o,    -r,     3_F*m-k,         k+r,
-                 k+o,          3_F*o-k,          3_F*r-k,              k+m},
-        {  0_F,   0_F, 3_F*l,    -s,         l+s,     3_F*n-l,
-                 l+o,          3_F*o-l,              l+n,          3_F*s-l},
-        {  0_F,   0_F,   0_F, 3_F*p,         p+s,         p+r,
-             3_F*q-p,              p+q,          3_F*r-p,          3_F*s-p},
-        {  0_F,   0_F,   0_F,   0_F, 8_F*(j+k+m), 8_F*o-4_F*q,
-         8_F*r-4_F*n,      8_F*n-4_F*r,      8_F*q-4_F*o, -4_F*(j+k+2_F*m)},
+        {3_F*j,    -m,    -n,    -p,     3_F*m-j,     3_F*n-j,
+             3_F*p-j,              j+p,              j+n,              j+m},
+        {  0_F, 3_F*k,    -o,    -q,     3_F*m-k,         k+q,
+                 k+o,          3_F*o-k,          3_F*q-k,              k+m},
+        {  0_F,   0_F, 3_F*l,    -r,         l+r,     3_F*n-l,
+                 l+o,          3_F*o-l,              l+n,          3_F*r-l},
+        {  0_F,   0_F,   0_F, 3_F*s,         r+s,         q+s,
+             3_F*p-s,              p+s,          3_F*q-s,          3_F*r-s},
+        {  0_F,   0_F,   0_F,   0_F, 8_F*(j+k+m), 8_F*o-4_F*p,
+         8_F*q-4_F*n,      8_F*n-4_F*q,      8_F*p-4_F*o, -4_F*(j+k+2_F*m)},
         {  0_F,   0_F,   0_F,   0_F,         0_F, 8_F*(j+l+n),
-         8_F*s-4_F*m,      8_F*m-4_F*s, -4_F*(j+l+2_F*n),      8_F*q-4_F*o},
+         8_F*r-4_F*m,      8_F*m-4_F*r, -4_F*(j+l+2_F*n),      8_F*p-4_F*o},
         {  0_F,   0_F,   0_F,   0_F,         0_F,         0_F,
-         8_F*(j+p+q), -4_F*(j+p+2_F*q),      8_F*m-4_F*s,      8_F*n-4_F*r},
+         8_F*(j+p+s), -4_F*(j+s+2_F*p),      8_F*m-4_F*r,      8_F*n-4_F*q},
         {  0_F,   0_F,   0_F,   0_F,         0_F,         0_F,
-                 0_F,      8_F*(k+l+o),      8_F*s-4_F*m,      8_F*r-4_F*n},
+                 0_F,      8_F*(k+l+o),      8_F*r-4_F*m,      8_F*q-4_F*n},
         {  0_F,   0_F,   0_F,   0_F,         0_F,         0_F,
-                 0_F,              0_F,      8_F*(k+p+r),      8_F*o-4_F*q},
+                 0_F,              0_F,      8_F*(k+q+s),      8_F*o-4_F*p},
         {  0_F,   0_F,   0_F,   0_F,         0_F,         0_F,
-                 0_F,              0_F,              0_F,      8_F*(l+p+s)}
+                 0_F,              0_F,              0_F,      8_F*(l+r+s)}
     } * (1_F / 180_F);
 }
 
